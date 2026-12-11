@@ -231,7 +231,7 @@ class MoxSignIn(_PluginBase):
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'proxy_url', 'label': '代理地址', 'placeholder': 'http://127.0.0.1:7890'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'timeout', 'label': '请求超时（秒）', 'type': 'number', 'placeholder': '20'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12}, 'content': [
-                                            {'component': 'VTextarea', 'props': {'model': 'manual_cookies', 'label': '手动 Cookie', 'rows': 2, 'auto-grow': True, 'clearable': True, 'placeholder': 'mox_session=...; XSRF-TOKEN=...; remember_web_...=...'}},
+                                            {'component': 'VTextarea', 'props': {'model': 'manual_cookies', 'label': '手动 Cookie', 'rows': 3, 'auto-grow': True, 'placeholder': 'mox_session=...; XSRF-TOKEN=...; remember_web_...=...'}},
                                             {'component': 'div', 'props': {'class': 'text-body-2 text-medium-emphasis mt-1'}, 'text': '💡 站点登录已启用滑块人机验证，自动登录成功率低。在浏览器登录后，DevTools → Network → 任意请求 → 复制 Cookie 请求头整段粘贴到这里。留空则依次尝试上次缓存的 cookie、账号密码自动登录。'}
                                         ]},
                                     ]

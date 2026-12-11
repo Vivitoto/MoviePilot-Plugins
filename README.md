@@ -3,7 +3,8 @@
 一个面向 MoviePilot V2 的第三方插件仓库，提供 `MoxSignIn` 插件（显示名：`mox签到自用`）：
 
 - 自动访问 `https://mox.moxing.chat/forum/sign`
-- 自动登录
+- 自动登录（站点启用了滑块人机验证，推荐改用手动 Cookie）
+- 支持手动填入浏览器 Cookie，优先于自动登录使用
 - 自动获取验证码并提交签到抽奖
 - 返回签到结果和中奖信息
 - 支持代理访问
@@ -12,8 +13,9 @@
 
 ## 目录结构
 
-- `plugins.v2/moxsignin/__init__.py`
-- `package.v2.json`
+- `plugins.v2/moxsignin/__init__.py`（MoviePilot V2，`app.core.*` 导入）
+- `plugins.v3/moxsignin/__init__.py`（MoviePilot V3，`app.sdk.*` 导入）
+- `package.v2.json` / `package.v3.json`
 - `icons/moxsignin.png`
 
 ## 配置说明
@@ -23,9 +25,25 @@
 - 用户名
 - 密码
 - 代理地址（默认 `http://192.168.31.216:7890`）
+- 手动 Cookie（可选，推荐：浏览器登录后复制 Cookie 请求头整段）
 - 执行 CRON
 - 是否发送通知
 - 时区自动设置值（默认 `Asia/Shanghai`）
+
+## 登录与人机验证
+
+站点的登录接口已从图片验证码改为 GoCaptcha 人机验证（表单字段 `captcha_pass`），
+自动登录和 cloakbrowser 都过不了滑块，所以 cookie 过期后往往登不回去。
+
+插件取会话的顺序是：
+
+1. 配置里的「手动 Cookie」
+2. 上次登录缓存下来的 cookie
+3. 账号密码自动登录
+
+推荐做法：浏览器登录 `https://mox.moxing.chat`（勾选「记住我」），
+DevTools → Network → 任意请求 → 复制 Cookie 请求头整段，粘贴到「手动 Cookie」。
+`remember_web_*` 的有效期比 `mox_session` 长得多，两个都要带上。
 
 插件支持：
 - 保存配置后立即执行一次
