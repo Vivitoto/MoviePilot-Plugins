@@ -3,11 +3,12 @@
     "name": "Mox签到自用",
     "description": "自动登录魔性论坛签到。",
     "labels": "签到,自动化,消息通知",
-    "version": "1.3.8",
+    "version": "1.3.9",
     "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png",
     "author": "Vivitoto",
     "level": 1,
     "history": {
+      "v1.3.9": "积分改用站内页面显示的那个数。签到页 props.credits 是站内展示口径（比如此刻 3213），资料接口的 credits 是 Discuz 侧的另一个口径（同一时刻 3205），两者差十几个点，之前取的是后者，所以插件里的积分和站点页面对不上。现在以站内为准，接口值只作兜底。",
       "v1.3.8": "修掉「等级」显示 N/A 的问题。资料接口不返回 level_group_id，站点本身也只有一套等级体系（用户组就是等级：魔者一、魔师二……魔帝九），之前只认 level_group_id，取不到就一直显示 N/A。现在退回用 group_id，等级和用户组一致。",
       "v1.3.7": "修掉资产一直显示 0 的问题。软妹币、交易魔币、绑定魔币这三个数只有签到页的 props.discuz 里才有（rmb / mobi / free），资料接口 user-profile-data 的返回里根本没有这几个字段，之前拿 payload 去取，取不到就填 0，所以积分和用户组都对、资产栏永远是 0。现在把签到页的 discuz 对象透传给资料解析，资产以它为准，payload 只作兜底。",
       "v1.3.6": "修掉用户资料刷新的根因。资料接口要的是 Discuz 侧的 uid（auth.user.discuz_user_id），不是 auth.user.id —— 后者是 Laravel 用户 id，拿它去查不会报错，只会静默返回另一个账号的资料，然后被「名字对不上就丢弃」的保护逻辑拦下，结果就是签到能过、用户信息却一直不更新。现在统一走一个 uid 解析函数，优先 discuz_user_id，配置里显式填了 user_id 才用配置值。另外修掉只填手动 Cookie、不填账号密码时整个流程直接终止的问题。",

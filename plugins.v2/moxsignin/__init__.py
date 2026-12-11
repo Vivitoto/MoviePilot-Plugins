@@ -39,7 +39,7 @@ class MoxSignIn(_PluginBase):
     plugin_name = "Mox签到自用"
     plugin_desc = "自动登录魔性论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png"
-    plugin_version = "1.3.8"
+    plugin_version = "1.3.9"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "moxsignin_"
@@ -953,11 +953,15 @@ class MoxSignIn(_PluginBase):
         return user_info
 
     def _build_user_info(self, payload: Dict[str, Any], uid: str,
-                         discuz: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                         discuz: Optional[Dict[str, Any]] = None,
+                         site_credits: Any = None) -> Dict[str, Any]:
         """把资料接口返回的 data 解析成统一结构。requests 和浏览器两条路共用。
 
         discuz 是签到页 props.discuz，资产（软妹币/交易魔币/绑定魔币）只有那里有：
         资料接口的 data 里根本没有 rmb/mobi/free 这三个字段，只看 payload 会一直显示 0。
+
+        site_credits 是签到页 props.credits，站内页面显示的就是它。资料接口的
+        credits 是另一套口径（Discuz 侧），和页面上的数对不上，所以以站内为准。
         """
         user_info = {
             'username': self._username,
@@ -982,7 +986,7 @@ class MoxSignIn(_PluginBase):
         user_info['member_status'] = {
             '用户组': self._group_name(group_id),
             '用户组到期': str(payload.get('group_expiry') or 'N/A'),
-            '积分': str(payload.get('credits') or '0'),
+            '积分': str(site_credits if site_credits not in (None, '') else (payload.get('credits') or '0')),
             '积分等级': self._group_name(level_group_id),
         }
         def _pick(*values: Any) -> str:
@@ -1005,14 +1009,15 @@ class MoxSignIn(_PluginBase):
         return user_info
 
     def _fetch_profile_via_api(self, session: requests.Session, uid: str,
-                               discuz: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                               discuz: Optional[Dict[str, Any]] = None,
+                               site_credits: Any = None) -> Dict[str, Any]:
         if not uid:
-            return self._build_user_info({}, uid, discuz)
+            return self._build_user_info({}, uid, discuz, site_credits)
         resp = session.post(f"{self._base_url}/api/forum/user-profile-data", json={'uid': int(uid)}, timeout=self._timeout)
         resp.raise_for_status()
         data = resp.json() or {}
         payload = (data.get('data') or {}) if isinstance(data, dict) else {}
-        return self._build_user_info(payload, uid, discuz)
+        return self._build_user_info(payload, uid, discuz, site_credits)
 
     def _refresh_user_snapshot(self, session: requests.Session, props: Dict[str, Any],
                                profile_payload: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
@@ -1026,6 +1031,7 @@ class MoxSignIn(_PluginBase):
             return None
         uid = self._resolve_uid(props, self._user_id)
         discuz = props.get('discuz') or {}
+        site_credits = props.get('credits')
 
         # 优先用浏览器带回来的数据，省一次可能被 CF 拦下的 requests
         if profile_payload:
@@ -1037,7 +1043,7 @@ class MoxSignIn(_PluginBase):
                     f"浏览器返回的资料属于 {prof_name}，与账号 {self._username} 不符，已丢弃"
                 )
             else:
-                user_info = self._build_user_info(profile_payload, uid, discuz)
+                user_info = self._build_user_info(profile_payload, uid, discuz, site_credits)
                 if user_info.get('assets') or user_info.get('member_status'):
                     self._log_step('已用浏览器返回的资料刷新用户信息与资产')
                     self.save_data(self._user_info_key, user_info)
@@ -1050,7 +1056,7 @@ class MoxSignIn(_PluginBase):
         last_error = None
         if uid:
             try:
-                user_info = self._fetch_profile_via_api(session, uid, discuz)
+                user_info = self._fetch_profile_via_api(session, uid, discuz, site_credits)
                 if user_info.get('assets') or user_info.get('member_status'):
                     self._log_step(f'已通过资料接口刷新用户信息：{uid}')
                     self.save_data(self._user_info_key, user_info)
