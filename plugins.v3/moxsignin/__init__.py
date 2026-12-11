@@ -39,7 +39,7 @@ class MoxSignIn(_PluginBase):
     plugin_name = "Mox签到自用"
     plugin_desc = "自动登录魔性论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png"
-    plugin_version = "1.3.7"
+    plugin_version = "1.3.8"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "moxsignin_"
@@ -975,7 +975,10 @@ class MoxSignIn(_PluginBase):
         user_info['username'] = payload.get('name') or self._username
         user_info['user_id'] = str(payload.get('id') or uid)
         group_id = payload.get('group_id') or discuz.get('group_id')
-        level_group_id = payload.get('level_group_id')
+        # 站点只有一套等级体系，用户组就是等级（魔王（四）、魔宗（六）…）。
+        # 资料接口既不返回 group_id 也不返回 level_group_id，只能从签到页 discuz 取；
+        # 取不到时退回 group_id，别让「等级」一直显示 N/A。
+        level_group_id = payload.get('level_group_id') or group_id
         user_info['member_status'] = {
             '用户组': self._group_name(group_id),
             '用户组到期': str(payload.get('group_expiry') or 'N/A'),
