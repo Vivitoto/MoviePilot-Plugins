@@ -39,7 +39,7 @@ class MoxSignIn(_PluginBase):
     plugin_name = "Mox签到自用"
     plugin_desc = "自动登录魔性论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png"
-    plugin_version = "1.3.4"
+    plugin_version = "1.3.5"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "moxsignin_"
@@ -53,6 +53,7 @@ class MoxSignIn(_PluginBase):
     _username = ""
     _password = ""
     _proxy_url = ""
+    _manual_cookies = ""
     _base_url = "https://mox.moxing.chat"
     _timeout = 20
     _timezone = "Asia/Shanghai"
@@ -102,6 +103,7 @@ class MoxSignIn(_PluginBase):
                 self._username = str(config.get("username") or "").strip()
                 self._password = str(config.get("password") or "")
                 self._proxy_url = str(config.get("proxy_url") or "").strip()
+                self._manual_cookies = str(config.get("manual_cookies") or "").strip()
                 self._base_url = str(config.get("base_url") or "https://mox.moxing.chat").strip().rstrip("/")
                 self._timeout = max(1, int(config.get("timeout") or 20))
                 self._remember = config.get("remember", True)
@@ -130,7 +132,10 @@ class MoxSignIn(_PluginBase):
             logger.error(f"Mox签到自用初始化错误：{str(e)}", exc_info=True)
 
     def get_state(self) -> bool:
-        return self._enabled and bool(self._username and self._password)
+        # 有手动 cookie 时不需要账号密码也能跑
+        return self._enabled and bool(
+            (self._username and self._password) or self._manual_cookies
+        )
 
     def __update_config(self):
         self.update_config({
@@ -141,6 +146,7 @@ class MoxSignIn(_PluginBase):
             "username": self._username,
             "password": self._password,
             "proxy_url": self._proxy_url,
+            "manual_cookies": self._manual_cookies,
             "base_url": self._base_url,
             "timeout": self._timeout,
             "timezone": self._timezone,
@@ -224,6 +230,10 @@ class MoxSignIn(_PluginBase):
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'base_url', 'label': '站点地址', 'placeholder': 'https://mox.moxing.chat'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'proxy_url', 'label': '代理地址', 'placeholder': 'http://127.0.0.1:7890'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'timeout', 'label': '请求超时（秒）', 'type': 'number', 'placeholder': '20'}}]},
+                                        {'component': 'VCol', 'props': {'cols': 12}, 'content': [
+                                            {'component': 'VTextarea', 'props': {'model': 'manual_cookies', 'label': '手动 Cookie', 'rows': 2, 'auto-grow': True, 'clearable': True, 'placeholder': 'mox_session=...; XSRF-TOKEN=...; remember_web_...=...'}},
+                                            {'component': 'div', 'props': {'class': 'text-body-2 text-medium-emphasis mt-1'}, 'text': '💡 站点登录已启用滑块人机验证，自动登录成功率低。在浏览器登录后，DevTools → Network → 任意请求 → 复制 Cookie 请求头整段粘贴到这里。留空则依次尝试上次缓存的 cookie、账号密码自动登录。'}
+                                        ]},
                                     ]
                                 }
                             ]
@@ -261,6 +271,7 @@ class MoxSignIn(_PluginBase):
             "username": "",
             "password": "",
             "proxy_url": "",
+            "manual_cookies": "",
             "base_url": "https://mox.moxing.chat",
             "timeout": 20,
             "timezone": "Asia/Shanghai",
@@ -498,14 +509,24 @@ class MoxSignIn(_PluginBase):
     def _login(self, session: requests.Session):
         """登录并拿到可用会话。
 
-        站点现在把登录接口挡在 Cloudflare Turnstile 后面，
-        纯 requests 无法拿到 token（旧的图片验证码方案已失效）。
-        这里用 cloakbrowser 完成登录，再把拿到的 cookie 灌回 requests.Session，
-        后续的用户信息刷新、资产统计等请求仍然走 requests，不必再开浏览器。
+        站点登录已换成 GoCaptcha 人机验证（登录接口要 captcha_pass），
+        纯 requests 拿不到，cloakbrowser 走浏览器登录也要过滑块，自动成功率低。
+        所以按这个顺序取会话：
 
-        优先复用上次保存的 cookie：能用就省一次浏览器启动，
-        失效了再走完整登录并刷新缓存。
+          1. 配置里填了「手动 Cookie」就用它（人手动过滑块，最可靠）
+          2. 否则用上次登录缓存下来的 cookie
+          3. 都没有才开浏览器登录
+
+        cookie 全都失效时：在浏览器里登录一次，把 DevTools 里
+        Cookie 请求头那一整段（形如 a=1; b=2）贴进「手动 Cookie」配置项。
         """
+        manual = self._parse_manual_cookies(self._manual_cookies)
+        if manual:
+            if self._apply_cookies(session, manual) and self._probe_session(session):
+                self._log_step(f"使用手动配置的cookie（{len(manual)} 项），跳过登录")
+                return {"success": True, "reused": True, "manual": True}
+            self._log_step("手动配置的cookie已失效，请重新登录站点后更新配置")
+
         cached = self._load_cached_cookies()
         if cached:
             if self._apply_cookies(session, cached) and self._probe_session(session):
@@ -513,18 +534,27 @@ class MoxSignIn(_PluginBase):
                 return {"success": True, "reused": True}
             self._log_step("已保存的cookie失效，重新登录")
 
-        result = login_with_browser(
-            base_url=self._base_url,
-            username=self._username,
-            password=self._password,
-            proxy=self._proxy_url,
-            remember=bool(self._remember),
-            timeout=self._timeout,
-            log=self._log_step,
-        )
+        try:
+            result = login_with_browser(
+                base_url=self._base_url,
+                username=self._username,
+                password=self._password,
+                proxy=self._proxy_url,
+                remember=bool(self._remember),
+                timeout=self._timeout,
+                log=self._log_step,
+            )
+        except Exception as exc:
+            raise RuntimeError(
+                f"自动登录失败：{exc}。站点登录需要人机验证，"
+                f"请在浏览器登录后把 Cookie 填到插件配置的「手动 Cookie」里"
+            ) from exc
 
         if not result.ok:
-            raise RuntimeError(f"登录失败：{result.message}")
+            raise RuntimeError(
+                f"登录失败：{result.message}。站点登录需要人机验证，"
+                f"请在浏览器登录后把 Cookie 填到插件配置的「手动 Cookie」里"
+            )
 
         if not result.cookies:
             raise RuntimeError("登录成功但没有拿到cookie")
@@ -539,6 +569,31 @@ class MoxSignIn(_PluginBase):
         return {"success": True, "reused": False}
 
     # ---------- cookie 缓存 ----------
+
+    @staticmethod
+    def _parse_manual_cookies(text: str) -> Dict[str, str]:
+        """把手动粘贴的 cookie 文本解析成 name->value。
+
+        支持浏览器 DevTools 里直接复制的这几种形式，混着写也行：
+            mox_session=abc; XSRF-TOKEN=def; remember_web_xxx=ghi
+            mox_session=abc\nXSRF-TOKEN=def
+        名字前面误带的 "Cookie:" 前缀会去掉；值里出现的等号保留。
+        """
+        out: Dict[str, str] = {}
+        raw = str(text or "").strip()
+        if not raw:
+            return out
+        raw = re.sub(r"^\s*cookie\s*:\s*", "", raw, flags=re.I)
+        for part in re.split(r"[;\n\r]+", raw):
+            part = part.strip()
+            if not part or "=" not in part:
+                continue
+            name, value = part.split("=", 1)
+            name = name.strip()
+            value = value.strip().strip('"')
+            if name:
+                out[name] = value
+        return out
 
     def _cached_cookie_key(self) -> str:
         return "cached_cookies"
