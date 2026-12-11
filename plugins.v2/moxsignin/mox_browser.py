@@ -648,9 +648,9 @@ def checkin_with_browser(
         # 同时把用户资料一起取回。requests 没有 cf_clearance 会被 CF 拦，
         # 浏览器这一趟顺手做掉，省一次会话也省一次失败。
         try:
-            # uid 必须用插件配置的那个。页面 props 里的 auth.user.id 是
-            # discuz 侧的编号，和资料接口要的 Laravel 用户 id 不是一套，
-            # 拿错了会返回别人的资料。
+            # uid 必须用 Discuz 侧的编号（auth.user.discuz_user_id），
+            # 不是 auth.user.id —— 后者是 Laravel 用户 id，拿它去调资料接口
+            # 不会报错，只会静默返回另一个账号的数据。
             uid = str(user_id or "").strip()
             if uid:
                 prof = page.evaluate("""async (args) => {

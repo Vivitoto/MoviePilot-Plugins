@@ -39,7 +39,7 @@ class MoxSignIn(_PluginBase):
     plugin_name = "Mox签到自用"
     plugin_desc = "自动登录魔性论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png"
-    plugin_version = "1.3.5"
+    plugin_version = "1.3.6"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "moxsignin_"
@@ -568,6 +568,19 @@ class MoxSignIn(_PluginBase):
 
         return {"success": True, "reused": False}
 
+    @staticmethod
+    def _resolve_uid(props: Dict[str, Any], configured: str = "") -> str:
+        """资料接口要的是 Discuz 侧的 uid，不是 auth.user.id。
+
+        auth.user.id 是 Laravel 用户 id，auth.user.discuz_user_id 才是 Discuz 编号。
+        两个混用不会报错，只会静默返回另一个用户的资料（实测 laravel id 对应的
+        是别的账号），所以这里优先 discuz_user_id，配置里显式填了才用配置值。
+        """
+        if configured:
+            return str(configured).strip()
+        user = ((props.get('auth') or {}).get('user') or {})
+        return str(user.get('discuz_user_id') or user.get('id') or '').strip()
+
     # ---------- cookie 缓存 ----------
 
     @staticmethod
@@ -861,9 +874,7 @@ class MoxSignIn(_PluginBase):
             'assets_raw': '',
         }
         auth_user = (props.get('auth') or {}).get('user') or {}
-        user_id = auth_user.get('id')
-        if self._user_id:
-            user_id = self._user_id
+        user_id = self._resolve_uid(props, self._user_id)
         if auth_user.get('name'):
             user_info['username'] = auth_user.get('name')
 
@@ -996,7 +1007,7 @@ class MoxSignIn(_PluginBase):
         if not self._refresh_user_info:
             self._log_step('已跳过用户信息刷新（配置关闭）')
             return None
-        uid = self._user_id or str(((props.get('auth') or {}).get('user') or {}).get('id') or '')
+        uid = self._resolve_uid(props, self._user_id)
 
         # 优先用浏览器带回来的数据，省一次可能被 CF 拦下的 requests
         if profile_payload:
@@ -1101,8 +1112,8 @@ class MoxSignIn(_PluginBase):
             'refresh_status': '未刷新' if not self._refresh_user_info else '待刷新',
             'steps': steps,
         }
-        if not self._username or not self._password:
-            steps.append('❌ 未配置账号密码，终止执行')
+        if not ((self._username and self._password) or self._manual_cookies):
+            steps.append('❌ 未配置账号密码，也未配置手动 Cookie，终止执行')
             result.update({'login_status': '失败', 'signin_status': '未执行', 'result_label': '失败', 'message': '未配置账号密码', 'finished': True})
             self._save_result(result)
             if self._notify:
