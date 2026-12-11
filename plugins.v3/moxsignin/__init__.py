@@ -39,7 +39,7 @@ class MoxSignIn(_PluginBase):
     plugin_name = "Mox签到自用"
     plugin_desc = "自动登录魔性论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png"
-    plugin_version = "1.3.6"
+    plugin_version = "1.3.7"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "moxsignin_"
@@ -952,8 +952,13 @@ class MoxSignIn(_PluginBase):
                 user_info['username'] = profile_name.group(1).strip()
         return user_info
 
-    def _build_user_info(self, payload: Dict[str, Any], uid: str) -> Dict[str, Any]:
-        """把资料接口返回的 data 解析成统一结构。requests 和浏览器两条路共用。"""
+    def _build_user_info(self, payload: Dict[str, Any], uid: str,
+                         discuz: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """把资料接口返回的 data 解析成统一结构。requests 和浏览器两条路共用。
+
+        discuz 是签到页 props.discuz，资产（软妹币/交易魔币/绑定魔币）只有那里有：
+        资料接口的 data 里根本没有 rmb/mobi/free 这三个字段，只看 payload 会一直显示 0。
+        """
         user_info = {
             'username': self._username,
             'user_id': uid,
@@ -963,11 +968,13 @@ class MoxSignIn(_PluginBase):
             'assets': {},
             'assets_raw': '',
         }
-        if not payload:
+        payload = payload or {}
+        discuz = discuz or {}
+        if not payload and not discuz:
             return user_info
         user_info['username'] = payload.get('name') or self._username
         user_info['user_id'] = str(payload.get('id') or uid)
-        group_id = payload.get('group_id')
+        group_id = payload.get('group_id') or discuz.get('group_id')
         level_group_id = payload.get('level_group_id')
         user_info['member_status'] = {
             '用户组': self._group_name(group_id),
@@ -975,10 +982,16 @@ class MoxSignIn(_PluginBase):
             '积分': str(payload.get('credits') or '0'),
             '积分等级': self._group_name(level_group_id),
         }
+        def _pick(*values: Any) -> str:
+            for value in values:
+                if value not in (None, ''):
+                    return str(value)
+            return '0'
+
         user_info['assets'] = {
-            '软妹币': str(payload.get('rmb') or '0'),
-            '交易魔币': str(payload.get('mobi') or '0'),
-            '绑定魔币': str(payload.get('free') or '0'),
+            '软妹币': _pick(discuz.get('rmb'), payload.get('rmb')),
+            '交易魔币': _pick(discuz.get('mobi'), payload.get('mobi')),
+            '绑定魔币': _pick(discuz.get('free'), payload.get('free')),
         }
         user_info['member_status_raw'] = '；'.join([f"{k}：{v}" for k, v in user_info['member_status'].items()])
         user_info['assets_raw'] = '；'.join([f"{k}：{v}" for k, v in user_info['assets'].items()])
@@ -988,14 +1001,15 @@ class MoxSignIn(_PluginBase):
             user_info['member_status']['上次登录'] = str(payload.get('last_login'))
         return user_info
 
-    def _fetch_profile_via_api(self, session: requests.Session, uid: str) -> Dict[str, Any]:
+    def _fetch_profile_via_api(self, session: requests.Session, uid: str,
+                               discuz: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         if not uid:
-            return self._build_user_info({}, uid)
+            return self._build_user_info({}, uid, discuz)
         resp = session.post(f"{self._base_url}/api/forum/user-profile-data", json={'uid': int(uid)}, timeout=self._timeout)
         resp.raise_for_status()
         data = resp.json() or {}
         payload = (data.get('data') or {}) if isinstance(data, dict) else {}
-        return self._build_user_info(payload, uid)
+        return self._build_user_info(payload, uid, discuz)
 
     def _refresh_user_snapshot(self, session: requests.Session, props: Dict[str, Any],
                                profile_payload: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
@@ -1008,6 +1022,7 @@ class MoxSignIn(_PluginBase):
             self._log_step('已跳过用户信息刷新（配置关闭）')
             return None
         uid = self._resolve_uid(props, self._user_id)
+        discuz = props.get('discuz') or {}
 
         # 优先用浏览器带回来的数据，省一次可能被 CF 拦下的 requests
         if profile_payload:
@@ -1019,7 +1034,7 @@ class MoxSignIn(_PluginBase):
                     f"浏览器返回的资料属于 {prof_name}，与账号 {self._username} 不符，已丢弃"
                 )
             else:
-                user_info = self._build_user_info(profile_payload, uid)
+                user_info = self._build_user_info(profile_payload, uid, discuz)
                 if user_info.get('assets') or user_info.get('member_status'):
                     self._log_step('已用浏览器返回的资料刷新用户信息与资产')
                     self.save_data(self._user_info_key, user_info)
@@ -1032,7 +1047,7 @@ class MoxSignIn(_PluginBase):
         last_error = None
         if uid:
             try:
-                user_info = self._fetch_profile_via_api(session, uid)
+                user_info = self._fetch_profile_via_api(session, uid, discuz)
                 if user_info.get('assets') or user_info.get('member_status'):
                     self._log_step(f'已通过资料接口刷新用户信息：{uid}')
                     self.save_data(self._user_info_key, user_info)
