@@ -213,7 +213,8 @@ def test_cookie_fs_proxy_real_flow_handles_303_and_one_post(plugin):
     {"status": 403, "url": "https://forum.invalid/plugin.php", "cookies": [{"name": "cf_clearance", "value": "a"}]},
     {"status": 200, "url": "https://forum.invalid/plugin.php", "cookies": [{"name": "cf_clearance", "value": "a", "domain": ".invalid"}]},
 ])
-def test_cookie_fs_unverified_clearance_never_sends_auth_or_posts(plugin, solution):
+def test_cookie_fs_unverified_clearance_is_not_copied_and_never_posts(plugin, solution):
+    """FS 给的辅助结果不可信时：不抄那些 cookie，继续直连并由登录态校验决定成败，绝不提交签到。"""
     plugin._manual_cookies = "auth=synthetic-secret"
     plugin._use_flaresolverr = True
     plugin._notify = False
@@ -225,8 +226,29 @@ def test_cookie_fs_unverified_clearance_never_sends_auth_or_posts(plugin, soluti
     plugin._fs_get = Mock(return_value={"solution": solution})
     result = plugin.run_once(source="manual")
     assert result["result_label"] == "失败"
-    assert not session.calls and not session.cookies
+    assert result["message"].startswith("登录失败")
+    assert not [c for c in session.calls if c[0] == "POST"]
+    assert not [c for c in session.cookies if "clearance" in c.name]
     assert "synthetic-secret" not in str(plugin._fs_get.call_args)
+    plugin._fs_destroy_session.assert_called_once_with("offline")
+
+
+def test_cookie_mode_continues_when_flaresolverr_seed_fails(plugin):
+    """FlareSolverr 拿不到辅助 Cookie 时，手动 Cookie 直连仍应继续，而不是整轮报错。"""
+    plugin._manual_cookies = "auth=synthetic-secret"
+    plugin._use_flaresolverr = True
+    plugin._proxy_url = "http://proxy.invalid:7890"
+    plugin._notify = False
+    session = Session([IDENTITY, PAGE, IDENTITY + "今日已签"], "")
+    plugin._session = Mock(return_value=session)
+    plugin._fs_create_session = Mock(return_value="offline")
+    plugin._fs_destroy_session = Mock()
+    plugin._fs_get = Mock(side_effect=RuntimeError("FlareSolverr 调用失败"))
+    plugin._refresh_user_info_requests = Mock(return_value=None)
+    result = plugin.run_once(source="manual")
+    assert result["login_status"] == "成功"
+    assert result["signin_status"] in ("成功", "已签到")
+    assert result["message"] != "执行异常，请检查配置或稍后只读核查"
     plugin._fs_destroy_session.assert_called_once_with("offline")
 
 
@@ -786,4 +808,4 @@ def test_versions_differ_only_in_sdk_imports():
     source_v3 = (ROOT / "plugins.v3/sijishesignin/__init__.py").read_text()
     normalized = source_v2.replace("from app.core.config import", "from app.sdk.config import").replace("from app.core.event import", "from app.sdk.events import").replace("from app.log import", "from app.sdk.logging import")
     assert normalized == source_v3
-    assert 'plugin_version = "1.1.9"' in source_v2
+    assert 'plugin_version = "1.2.0"' in source_v2

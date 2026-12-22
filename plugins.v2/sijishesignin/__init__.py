@@ -72,7 +72,7 @@ class SijisheSignIn(_PluginBase):
     plugin_name = "司机签到自用"
     plugin_desc = "自动登录并完成论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/sijishe-v2.png"
-    plugin_version = "1.1.9"
+    plugin_version = "1.2.0"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "sijishe_"
@@ -1268,14 +1268,25 @@ class SijisheSignIn(_PluginBase):
 
         try:
             if self._use_flaresolverr:
-                fs_session = self._fs_create_session()
-                steps.append("🛡️ 已创建 FlareSolverr 会话")
+                try:
+                    fs_session = self._fs_create_session()
+                    steps.append("🛡️ 已创建 FlareSolverr 会话")
+                except Exception:
+                    if fs_only:
+                        raise
+                    steps.append("⚠️ FlareSolverr 会话创建失败，继续按直连处理")
             if not fs_only:
                 session = self._session()
                 steps.append("🌐 已创建 requests 会话")
                 if fs_session:
-                    self._fs_seed_clearance(fs_session, session)
-                    steps.append("🛡️ 已获取站点辅助 Cookie")
+                    try:
+                        self._fs_seed_clearance(fs_session, session)
+                        steps.append("🛡️ 已获取站点辅助 Cookie")
+                    except Exception:
+                        # FlareSolverr 只是可选的辅助：站点没有发起挑战时它本就不会给
+                        # clearance，调用失败/没解开挑战也一样。手动 Cookie 继续走直连，
+                        # 由后面的登录态校验决定成败，不再让整轮直接报错。
+                        steps.append("⚠️ FlareSolverr 未取得站点辅助 Cookie，按直连继续")
 
             # 1. 登录
             steps.append('🔐 开始登录')
@@ -1364,7 +1375,7 @@ class SijisheSignIn(_PluginBase):
             self._log_step("执行失败")
             result.update({
                 'result_label': '失败',
-                'message': '执行异常，请检查配置或稍后只读核查',
+                'message': f'执行异常（{type(e).__name__}），请检查配置或稍后只读核查',
                 'retryable': result.get('retryable', False),
                 'finished': True
             })
@@ -1373,7 +1384,7 @@ class SijisheSignIn(_PluginBase):
                 result['signin_status'] = '未执行'
             else:
                 result['signin_status'] = '失败'
-            logger.error("司机社签到自用执行失败")
+            logger.error(f"司机社签到自用执行失败：{type(e).__name__}")
 
         if fs_session:
             self._fs_destroy_session(fs_session)
