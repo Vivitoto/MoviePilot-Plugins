@@ -17,6 +17,7 @@ from unittest.mock import Mock
 from zoneinfo import ZoneInfo
 
 import pytest
+from apscheduler.triggers.cron import CronTrigger
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +79,8 @@ def plugin(request, monkeypatch):
     namespace.update(
         _PluginBase=object,
         BackgroundScheduler=Mock,
+        CronTrigger=CronTrigger,
+        pytz=SimpleNamespace(timezone=ZoneInfo),
         Event=object,
         EventType=SimpleNamespace(PluginAction="action"),
         eventmanager=SimpleNamespace(register=lambda *args: lambda func: func),
@@ -101,155 +104,11 @@ def plugin(request, monkeypatch):
     return instance
 
 
-def offline_signin(plugin, session, transport):
-    if transport == "requests":
-        return plugin._signin(session)
-
-    def get_page(sid, url):
-        response = session.get(url)
-        return {"solution": {"response": response.text, "status": response.status_code, "url": url}}
-
-    def post_page(sid, url, data, **kwargs):
-        response = session.post(url, data=data, **kwargs)
-        return {"solution": {"response": response.text, "status": response.status_code, "url": url}}
-
-    plugin._fs_get, plugin._fs_post = get_page, post_page
-    return plugin._signin_fs("offline")
-
-
-def test_fs_control_request_ignores_ambient_proxy(plugin):
-    class ControlSession:
-        trust_env = True
-        called = False
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            pass
-
-        def post(self, url, **kwargs):
-            self.called = True
-            return SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"status": "ok"})
-
-    control = ControlSession()
-    plugin._fs_call.__globals__["requests"] = SimpleNamespace(
-        Session=lambda: control,
-        post=lambda *a, **k: (_ for _ in ()).throw(AssertionError("ambient proxy path")),
-    )
-    assert plugin._fs_call({"cmd": "sessions.create"}) == {"status": "ok"}
-    assert control.called and control.trust_env is False
-
-
 def test_requests_session_keeps_configured_proxy_without_env_override(plugin):
     plugin._proxy_url = "http://proxy.invalid:7890"
     session = plugin._session()
     assert session.proxies == {"http": plugin._proxy_url, "https": plugin._proxy_url}
     assert session.trust_env is False
-
-
-def test_cookie_fs_proxy_combination_uses_requests_without_leaking_auth(plugin):
-    plugin._manual_cookies = "auth=synthetic-secret"
-    plugin._use_flaresolverr = True
-    plugin._proxy_url = "http://proxy.invalid:7890"
-    plugin._notify = False
-    session = Session([IDENTITY])
-    session.headers = {}
-    plugin._session = Mock(return_value=session)
-    plugin._fs_create_session = Mock(return_value="offline")
-    plugin._fs_destroy_session = Mock()
-    plugin._fs_get = Mock(return_value={"solution": {
-        "status": 200, "url": plugin._sign_page_url(), "response": "public page",
-        "userAgent": "SyntheticBrowser/1.0",
-        "cookies": [
-            {"name": "cf_clearance", "value": "synthetic-clearance", "domain": ".forum.invalid", "path": "/"},
-            {"name": "auth", "value": "should-not-copy", "domain": ".forum.invalid", "path": "/"},
-            {"name": "cf_clearance", "value": "evil", "domain": ".other.invalid", "path": "/"},
-        ],
-    }})
-    plugin._refresh_user_info_requests = Mock(return_value=None)
-    plugin._signin = Mock(return_value=(True, "今日已签到", None))
-    plugin._signin_retry_safe = False
-    plugin._login_fs = Mock(side_effect=AssertionError("Authentication must stay in requests"))
-    plugin._signin_fs = Mock(side_effect=AssertionError("FS must not submit with credentials"))
-    result = plugin.run_once(source="manual")
-    assert result["login_status"] == "成功" and result["signin_status"] == "已签到"
-    assert plugin._fs_get.call_args.args == ("offline", plugin._sign_page_url())
-    assert plugin._fs_get.call_args.kwargs == {}
-    assert [c.value for c in session.cookies if c.name == "auth"] == ["synthetic-secret"]
-    assert [c.value for c in session.cookies if c.name == "cf_clearance"] == ["synthetic-clearance"]
-    assert session.headers["User-Agent"] == "SyntheticBrowser/1.0"
-    plugin._signin.assert_called_once_with(session)
-    plugin._fs_destroy_session.assert_called_once_with("offline")
-
-
-def test_cookie_fs_proxy_real_flow_handles_303_and_one_post(plugin):
-    plugin._manual_cookies = "auth=synthetic-secret"
-    plugin._use_flaresolverr = True
-    plugin._proxy_url = "http://proxy.invalid:7890"
-    plugin._notify = False
-    session = Session([IDENTITY, PAGE, IDENTITY + "今日已签"], "")
-    session.headers = {}
-    post = session.post
-    session.post = lambda url, **kwargs: (post(url, **kwargs), SimpleNamespace(status_code=303, text=""))[1]
-    plugin._session = Mock(return_value=session)
-    plugin._fs_create_session = Mock(return_value="offline")
-    plugin._fs_destroy_session = Mock()
-    plugin._fs_get = Mock(return_value={"solution": {"status": 200, "url": plugin._sign_page_url(),
-                                                   "cookies": [{"name": "cf_clearance", "value": "synthetic", "domain": "forum.invalid"}]}})
-    plugin._refresh_user_info_requests = Mock(return_value=None)
-    result = plugin.run_once(source="manual")
-    assert result["login_status"] == "成功" and result["signin_status"] == "已签到"
-    assert result["reward"] is None
-    assert sum(call[0] == "POST" for call in session.calls) == 1
-    assert plugin._fs_get.call_count == 1
-    assert plugin._submission_guarded() is False  # 成功后清除本日待确认门禁
-    plugin._fs_destroy_session.assert_called_once_with("offline")
-
-
-@pytest.mark.parametrize("solution", [
-    {"status": 200, "url": "https://other.invalid/plugin.php", "cookies": [{"name": "cf_clearance", "value": "a"}]},
-    {"status": 200, "url": "https://forum.invalid/plugin.php", "cookies": []},
-    {"status": 403, "url": "https://forum.invalid/plugin.php", "cookies": [{"name": "cf_clearance", "value": "a"}]},
-    {"status": 200, "url": "https://forum.invalid/plugin.php", "cookies": [{"name": "cf_clearance", "value": "a", "domain": ".invalid"}]},
-])
-def test_cookie_fs_unverified_clearance_is_not_copied_and_never_posts(plugin, solution):
-    """FS 给的辅助结果不可信时：不抄那些 cookie，继续直连并由登录态校验决定成败，绝不提交签到。"""
-    plugin._manual_cookies = "auth=synthetic-secret"
-    plugin._use_flaresolverr = True
-    plugin._notify = False
-    session = Session([])
-    session.headers = {}
-    plugin._session = Mock(return_value=session)
-    plugin._fs_create_session = Mock(return_value="offline")
-    plugin._fs_destroy_session = Mock()
-    plugin._fs_get = Mock(return_value={"solution": solution})
-    result = plugin.run_once(source="manual")
-    assert result["result_label"] == "失败"
-    assert result["message"].startswith("登录失败")
-    assert not [c for c in session.calls if c[0] == "POST"]
-    assert not [c for c in session.cookies if "clearance" in c.name]
-    assert "synthetic-secret" not in str(plugin._fs_get.call_args)
-    plugin._fs_destroy_session.assert_called_once_with("offline")
-
-
-def test_cookie_mode_continues_when_flaresolverr_seed_fails(plugin):
-    """FlareSolverr 拿不到辅助 Cookie 时，手动 Cookie 直连仍应继续，而不是整轮报错。"""
-    plugin._manual_cookies = "auth=synthetic-secret"
-    plugin._use_flaresolverr = True
-    plugin._proxy_url = "http://proxy.invalid:7890"
-    plugin._notify = False
-    session = Session([IDENTITY, PAGE, IDENTITY + "今日已签"], "")
-    plugin._session = Mock(return_value=session)
-    plugin._fs_create_session = Mock(return_value="offline")
-    plugin._fs_destroy_session = Mock()
-    plugin._fs_get = Mock(side_effect=RuntimeError("FlareSolverr 调用失败"))
-    plugin._refresh_user_info_requests = Mock(return_value=None)
-    result = plugin.run_once(source="manual")
-    assert result["login_status"] == "成功"
-    assert result["signin_status"] in ("成功", "已签到")
-    assert result["message"] != "执行异常，请检查配置或稍后只读核查"
-    plugin._fs_destroy_session.assert_called_once_with("offline")
 
 
 def test_cookie_configuration_and_defaults(plugin):
@@ -261,7 +120,7 @@ def test_cookie_configuration_and_defaults(plugin):
     form, defaults = plugin.get_form()
     assert defaults["manual_cookies"] == ""
     assert '"model": "manual_cookies"' in json.dumps(form)
-    assert "Cookie 与 FlareSolverr 可同时使用" in json.dumps(form, ensure_ascii=False)
+    assert "从已登录浏览器复制 Cookie，优先于账号密码" in json.dumps(form, ensure_ascii=False)
     plugin.init_plugin({"base_url": "https://custom.invalid", "username": "tester", "password": "secret", "enabled": True})
     assert plugin.get_state()
     assert plugin._base_url == "https://custom.invalid"
@@ -311,16 +170,6 @@ def test_expired_cookie_never_signs_in(plugin, page):
     assert not any(call[0] == "POST" for call in session.calls)
 
 
-def test_fs_cookie_mode_explicitly_rejected(plugin):
-    plugin._manual_cookies = "auth=synthetic"
-    plugin._fs_get = Mock(side_effect=AssertionError("Unexpected request"))
-    success, message = plugin._login_fs("offline")
-    assert not success
-    assert "关闭" in message and "FlareSolverr" in message
-    assert "synthetic" not in message
-    plugin._fs_get.assert_not_called()
-
-
 def test_password_login_compatible_and_no_secrets(plugin):
     plugin._username, plugin._password = "tester", "synthetic-password"
     session = Session(["", '<input name="formhash" value="1234abcd"> loginhash=abcd'], "登录成功")
@@ -330,43 +179,31 @@ def test_password_login_compatible_and_no_secrets(plugin):
     assert "1234abcd" not in str(plugin._log_step.mock_calls)
 
 
-@pytest.mark.parametrize("transport", ["requests", "fs"])
-def test_exact_post_and_fields(plugin, transport):
+def test_exact_post_and_fields(plugin):
     session = Session([PAGE])
-    if transport == "fs":
-        plugin._fs_get = Mock(return_value={"solution": {"response": PAGE, "status": 200}})
-        plugin._fs_post = Mock(return_value={"solution": {"response": session.response, "status": 200}})
-        result = plugin._signin_fs("offline")
-        args, kwargs = plugin._fs_post.call_args
-        target = args[1]
-        fields = urllib.parse.parse_qs(args[2])
-        assert fields == {"formhash": ["1234abcd"], "sign_return": ["1"], "extra": ["a=b&c"]}
-    else:
-        result = plugin._signin(session)
-        method, target, kwargs = session.calls[-1]
-        assert method == "POST"
-        assert dict(kwargs["data"]) == {"formhash": "1234abcd", "sign_return": "1", "extra": "a=b&c"}
-        assert kwargs["allow_redirects"] is False
+    result = plugin._signin(session)
+    method, target, kwargs = session.calls[-1]
+    assert method == "POST"
+    assert dict(kwargs["data"]) == {"formhash": "1234abcd", "sign_return": "1", "extra": "a=b&c"}
+    assert kwargs["allow_redirects"] is False
     assert target == "https://forum.invalid/plugin.php?id=k_misign:sign&operation=qiandao"
     assert kwargs["headers"]["Content-Type"] == "application/x-www-form-urlencoded"
     assert result[0]
     assert result[2] == "积分 +2"
 
 
-@pytest.mark.parametrize("transport", ["requests", "fs"])
 @pytest.mark.parametrize("page", [IDENTITY + "今日已签到", "Just a moment..." + PAGE, FORM, IDENTITY, PAGE.replace('method="POST"', 'method="GET"'), PAGE.replace('action="plugin.php', 'action="https://other.invalid/plugin.php')])
-def test_no_post_without_safe_form(plugin, page, transport):
+def test_no_post_without_safe_form(plugin, page):
     session = Session([page])
-    result = offline_signin(plugin, session, transport)
+    result = plugin._signin(session)
     assert result[0] == ("今日已签到" in page)
     assert not any(call[0] == "POST" for call in session.calls)
 
 
-@pytest.mark.parametrize("transport", ["requests", "fs"])
 @pytest.mark.parametrize("response", ["", "积分 +9", "非法字符", "未知 synthetic-secret", OSError("synthetic-secret"), "签到成功失败", "<script>签到成功</script>", "今日已签到人数：10"])
-def test_unknown_submission_not_successful_or_retried(plugin, response, transport):
+def test_unknown_submission_not_successful_or_retried(plugin, response):
     session = Session([PAGE, PAGE], response)
-    success, message, reward = offline_signin(plugin, session, transport)
+    success, message, reward = plugin._signin(session)
     assert not success
     assert not plugin._signin_retry_safe
     assert "synthetic-secret" not in message
@@ -375,10 +212,9 @@ def test_unknown_submission_not_successful_or_retried(plugin, response, transpor
     assert sum(call[0] == "POST" for call in session.calls) == 1
 
 
-@pytest.mark.parametrize("transport", ["requests", "fs"])
-def test_readonly_recheck_can_confirm_submission(plugin, transport):
+def test_readonly_recheck_can_confirm_submission(plugin):
     session = Session([PAGE, IDENTITY + "今日已签到"], OSError("timeout"))
-    assert offline_signin(plugin, session, transport)[0]
+    assert plugin._signin(session)[0]
     assert sum(call[0] == "POST" for call in session.calls) == 1
 
 
@@ -457,26 +293,6 @@ def test_cookie_preference_and_password_fallback(plugin):
     assert not expired.cookies
 
 
-def test_expired_manual_cookie_fallback_keeps_fs_clearance(plugin):
-    plugin._manual_cookies = "auth=expired; cf_clearance=stale"
-    plugin._username, plugin._password = "tester", "synthetic-password"
-    plugin._use_flaresolverr = True
-    session = Session(["请先登录"])
-    session.cookies.set("cf_clearance", "fresh", domain="forum.invalid", path="/")
-    plugin._login_password = Mock(return_value=(True, "登录成功"))
-    assert plugin._login(session)[0]
-    assert [(c.name, c.value) for c in session.cookies] == [("cf_clearance", "fresh")]
-    plugin._login_password.assert_called_once_with(session)
-
-
-def test_fs_password_login_retained(plugin):
-    plugin._username, plugin._password = "tester", "synthetic-password"
-    plugin._fs_get = Mock(return_value={"solution": {"response": '<input name="formhash" value="1234abcd"> loginhash=abcd'}})
-    plugin._fs_post = Mock(return_value={"solution": {"cookies": [{"name": "prefix_auth", "value": "synthetic"}]}})
-    assert plugin._login_fs("offline")[0]
-    assert "password=" in plugin._fs_post.call_args.args[2]
-
-
 def test_unknown_login_response_and_errors_are_private(plugin):
     plugin._username, plugin._password = "tester", "synthetic-password"
     login_form = '<input name="formhash" value="1234abcd"> loginhash=abcd'
@@ -501,39 +317,6 @@ def test_unknown_stops_pending_and_future_automatic_retries(plugin):
     assert plugin.run_once.call_count == 2
 
 
-def test_proxy_and_fs_transport_contracts(plugin):
-    plugin._proxy_url = "http://proxy.invalid:8080"
-    plugin._fs_call = Mock(return_value={"status": "ok"})
-    plugin._fs_get("offline", plugin._sign_page_url())
-    payload = plugin._fs_call.call_args.args[0]
-    assert payload["cmd"] == "request.get"
-    assert payload["proxy"]["url"] == plugin._proxy_url
-    assert "cookies" not in payload
-
-
-def test_fs_profile_without_uid_does_not_read_other_users_data(plugin):
-    plugin._uid = ""
-    plugin._fs_get = Mock(return_value={"solution": {"status": 200, "response": "积分：999"}})
-    assert plugin._refresh_user_info_fs("offline") is None
-    plugin._fs_get.assert_called_once_with("offline", plugin._sign_page_url())
-    assert "user_info" not in plugin.store
-    assert "asset_history" not in plugin.store
-
-
-def test_fs_profile_uses_authenticated_uid_cookie(plugin):
-    plugin._uid = ""
-    plugin._fs_get = Mock(side_effect=[
-        {"solution": {"status": 200, "url": plugin._sign_page_url(),
-                      "cookies": [{"name": "forum_lastcheckfeed", "value": "42%7C123"}]}},
-        {"solution": {"status": 200, "url": "https://forum.invalid/home.php?mod=space&uid=42",
-                      "response": "积分：100 威望：20"}},
-    ])
-    info = plugin._refresh_user_info_fs("offline")
-    assert info["uid"] == "42" and info["credits"] == "100"
-    assert plugin._fs_get.call_args_list[1].args == (
-        "offline", "https://forum.invalid/home.php?mod=space&uid=42")
-
-
 def test_asset_snapshot_history(plugin):
     plugin._uid = "42"
     info = plugin._refresh_user_info_requests(Session(["积分：100 威望：20 车票：5 贡献：2"]))
@@ -541,26 +324,18 @@ def test_asset_snapshot_history(plugin):
     assert plugin.store["asset_history"][0]["credits"] == 100
 
 
-def configure_run(plugin, response="unknown", transport="requests"):
+def configure_run(plugin, response="unknown"):
     plugin._username, plugin._password = "tester", "synthetic-password"
     session = Session([PAGE] * 12, response)
     plugin._session = Mock(return_value=session)
     plugin._login = Mock(return_value=(True, "登录成功"))
-    plugin._login_fs = Mock(return_value=(True, "登录成功"))
     plugin._refresh_user_info_requests = Mock(return_value={})
-    plugin._refresh_user_info_fs = Mock(return_value={})
-    plugin._use_flaresolverr = transport == "fs"
-    plugin._fs_create_session = Mock(return_value="offline")
-    plugin._fs_destroy_session = Mock()
-    plugin._fs_get = lambda sid, url: {"solution": {"response": session.get(url).text, "status": 200}}
-    plugin._fs_post = lambda sid, url, data, **kwargs: {"solution": {"response": session.post(url, data=data).text, "status": 200}}
     return session
 
 
-@pytest.mark.parametrize("transport", ["requests", "fs"])
 @pytest.mark.parametrize("source", ["manual", "api", "cron", "retry"])
-def test_run_once_unknown_guard(plugin, monkeypatch, transport, source):
-    session = configure_run(plugin, OSError("https://user:secret@proxy.invalid/?token=secret"), transport)
+def test_run_once_unknown_guard(plugin, monkeypatch, source):
+    session = configure_run(plugin, OSError("https://user:secret@proxy.invalid/?token=secret"))
     plugin.store["retry_state"] = {"date": datetime.now().strftime("%Y-%m-%d"), "attempt": 1}
     first = plugin.run_once()
     sleep = Mock(side_effect=AssertionError("Guard must precede delay"))
@@ -571,7 +346,7 @@ def test_run_once_unknown_guard(plugin, monkeypatch, transport, source):
     assert plugin.store["retry_state"]["attempt"] == 1
     assert plugin.post_message.call_count == 2
     assert "secret" not in str(plugin.store)
-    assert plugin._login.call_count + plugin._login_fs.call_count == 1
+    assert plugin._login.call_count == 1
 
 
 @pytest.mark.parametrize("error", [SystemExit, OSError])
@@ -612,7 +387,6 @@ def test_proxy_redaction_in_results(plugin):
     result = plugin.run_once()
     assert result["proxy_used"] == "http://proxy.invalid:8080"
     assert "synthetic-" not in str(plugin.store)
-    assert plugin._fs_proxy()["url"] == plugin._proxy_url
 
 
 @pytest.mark.parametrize("text,expected", [("积分 100", None), ("积分：100 车票 5", None), ("积分 +2", "积分 +2"), ("获得积分 2", "积分 +2"), ("奖励：2 积分", "积分 +2"), ("车票 +1", "车票 +1")])
@@ -732,9 +506,9 @@ def test_profile_without_assets_does_not_overwrite_previous_snapshot(plugin):
     plugin._uid = "42"
     plugin.store["user_info"] = {"uid": "42", "credits": "100"}
     plugin.store["asset_history"] = [{"day": "2026-01-01", "credits": 100}]
-    session = Session(["<html>请先登录</html>"] * 3)
+    session = Session(["<html>请先登录</html>"] * 2)
     assert plugin._refresh_user_info_requests(session) is None
-    assert len(session.calls) == 3
+    assert len(session.calls) == 2
     assert plugin.store["user_info"]["credits"] == "100"
     assert plugin.store["asset_history"] == [{"day": "2026-01-01", "credits": 100}]
 
@@ -757,7 +531,7 @@ def test_configured_uid_747026_wins_over_cookie_uid_when_refreshing_profile(plug
     session.cookies.set("forum_lastcheckfeed", "42%7C123456", domain="forum.invalid", path="/")
     info = plugin._refresh_user_info_requests(session, uid=plugin._uid)
     assert info["uid"] == "747026"
-    assert session.calls[0][1] == "https://forum.invalid/home.php?mod=space&uid=747026"
+    assert session.calls[0][1] == "https://forum.invalid/home.php?mod=space&uid=747026&do=profile"
     assert plugin.store["user_info"]["credits"] == "100"
     assert plugin.store["asset_history"][0]["credits"] == 100
 
@@ -768,7 +542,7 @@ def test_encoded_lastcheckfeed_cookie_drives_profile_refresh(plugin):
     session.cookies.set("forum_lastcheckfeed", "42%7C123456", domain="forum.invalid", path="/")
     info = plugin._refresh_user_info_requests(session)
     assert info["uid"] == "42"
-    assert session.calls[0][1] == "https://forum.invalid/home.php?mod=space&uid=42"
+    assert session.calls[0][1] == "https://forum.invalid/home.php?mod=space&uid=42&do=profile"
     assert plugin.store["user_info"]["credits"] == "100"
     assert plugin.store["asset_history"][0]["credits"] == 100
 
@@ -796,8 +570,7 @@ def test_mobile_page_redirect_only_same_site_canonical(plugin, location, expect_
     assert sum(call[0] == "POST" for call in session.calls) == int(expect_post)
 
 
-@pytest.mark.parametrize("mode", ["requests", "fs"])
-def test_logged_in_page_with_inert_challenge_script_is_not_blocked(plugin, mode):
+def test_logged_in_page_with_inert_challenge_script_is_not_blocked(plugin):
     page = PAGE + '<script src="/cdn-cgi/challenge-platform/scripts/invisible.js"></script>'
     assert plugin._logged_in_page(page)
     assert plugin._parse_sign_page(page).forms
@@ -808,4 +581,195 @@ def test_versions_differ_only_in_sdk_imports():
     source_v3 = (ROOT / "plugins.v3/sijishesignin/__init__.py").read_text()
     normalized = source_v2.replace("from app.core.config import", "from app.sdk.config import").replace("from app.core.event import", "from app.sdk.events import").replace("from app.log import", "from app.sdk.logging import")
     assert normalized == source_v3
-    assert 'plugin_version = "1.2.0"' in source_v2
+    assert 'plugin_version = "1.2.1"' in source_v2
+
+
+def test_removed_transport_has_no_production_references(plugin):
+    assert "flaresolverr" not in plugin.source.lower()
+    assert "_fs_" not in plugin.source.lower()
+    assert "time.sleep" not in plugin.source
+    plugin.init_plugin({"use_flaresolverr": True, "flaresolverr_url": "obsolete"})
+    plugin._SijisheSignIn__update_config()
+    assert "flaresolverr" not in json.dumps(plugin.update_config.call_args.args[0]).lower()
+    assert "flaresolverr" not in json.dumps(plugin.get_form()).lower()
+    assert "执行模式" not in plugin._notify_text({})
+
+
+def test_cookie_proxy_flow_handles_303_and_one_post(plugin):
+    plugin._manual_cookies = "auth=synthetic-secret; cf_clearance=manual-clearance"
+    plugin._proxy_url = "http://proxy.invalid:7890"
+    session = Session([IDENTITY, PAGE, IDENTITY + "今日已签"], "")
+    post = session.post
+    session.post = lambda url, **kwargs: (post(url, **kwargs), SimpleNamespace(status_code=303, text=""))[1]
+    plugin._session = Mock(return_value=session)
+    plugin._refresh_user_info_requests = Mock(return_value=None)
+    result = plugin.run_once()
+    assert result["login_status"] == "成功"
+    assert result["signin_status"] == "已签到"
+    assert result["reward"] is None
+    assert sum(call[0] == "POST" for call in session.calls) == 1
+    assert [(cookie.name, cookie.value) for cookie in session.cookies] == [
+        ("auth", "synthetic-secret"), ("cf_clearance", "manual-clearance")]
+    assert not plugin._submission_guarded()
+
+
+@pytest.fixture
+def clock(plugin, monkeypatch):
+    current = SimpleNamespace(now=datetime(2026, 12, 23, 2, tzinfo=timezone.utc))
+
+    class FixedDatetime:
+        @staticmethod
+        def now(tz=None):
+            return current.now.astimezone(tz) if tz else current.now.replace(tzinfo=None)
+
+    monkeypatch.setitem(plugin.run_once.__globals__, "datetime", FixedDatetime)
+    return current
+
+
+def test_cron_delay_schedules_without_blocking(plugin, clock, monkeypatch):
+    session = configure_run(plugin, "签到成功，积分 +2")
+    scheduler = Mock(running=False)
+    plugin._scheduler = scheduler
+    delay = Mock(return_value=1375)
+    monkeypatch.setattr(random, "randint", delay)
+    monkeypatch.setattr(time, "sleep", Mock(side_effect=AssertionError("Must not block")))
+    assert plugin.run_once(source="cron") is None
+    delay.assert_called_once_with(60, 1800)
+    scheduler.start.assert_called_once()
+    plugin._session.assert_not_called()
+    assert not plugin.store
+    job = scheduler.add_job.call_args.kwargs
+    assert job["trigger"] == "date"
+    assert job["id"] == "sijishe_cron_delayed"
+    assert job["replace_existing"] is True
+    assert job["run_date"] == clock.now + timedelta(seconds=1375)
+    assert job["func"] == plugin._delayed_cron_run
+    assert job["func"]()["result_label"] == "成功"
+    assert scheduler.add_job.call_count == 1
+    assert sum(call[0] == "POST" for call in session.calls) == 1
+    plugin._log_step.assert_any_call("延时结束，开始执行（cron）")
+
+
+@pytest.mark.parametrize("source,skip_delay", [("manual", False), ("api", False), ("retry", False), ("onlyonce", False), ("cron", True)])
+def test_immediate_execution_does_not_schedule_delay(plugin, clock, source, skip_delay):
+    configure_run(plugin, "签到成功")
+    plugin._ensure_scheduler = Mock(side_effect=AssertionError("Unexpected delay"))
+    assert plugin.run_once(source=source, skip_delay=skip_delay)["result_label"] == "成功"
+
+
+def test_scheduler_creation_reuse_and_shutdown(plugin):
+    scheduler = Mock(running=False)
+    factory = Mock(return_value=scheduler)
+    plugin._ensure_scheduler.__globals__["BackgroundScheduler"] = factory
+    assert plugin._ensure_scheduler() is scheduler
+    factory.assert_called_once_with(timezone="UTC")
+    scheduler.start.assert_called_once()
+    scheduler.running = True
+    assert plugin._ensure_scheduler() is scheduler
+    scheduler.start.assert_called_once()
+    plugin.stop_service()
+    scheduler.shutdown.assert_called_once_with(wait=False)
+    assert plugin._scheduler is None
+
+
+def test_catchup_once_per_site_day_and_executes_without_delay(plugin, clock, monkeypatch):
+    scheduler = Mock(running=False)
+    plugin._ensure_scheduler.__globals__["BackgroundScheduler"] = Mock(return_value=scheduler)
+    delay = Mock(return_value=120)
+    monkeypatch.setattr(random, "randint", delay)
+    config = {"enabled": True, "manual_cookies": "auth=synthetic", "cron": "0 8 * * *"}
+    plugin.init_plugin(config)
+    scheduler.start.assert_called_once()
+    delay.assert_called_once_with(60, 300)
+    assert plugin.store[plugin._catchup_key] == "2026-12-23"
+    job = scheduler.add_job.call_args.kwargs
+    assert job["trigger"] == "date"
+    assert job["id"] == "sijishe_cron_catchup"
+    assert job["replace_existing"] is True
+    assert job["run_date"] == clock.now + timedelta(seconds=120)
+    assert job["kwargs"] == {"source": "cron", "skip_delay": True}
+    plugin._log_step.assert_any_call("已错过当天定时，安排补跑")
+    plugin.init_plugin(config)
+    assert scheduler.add_job.call_count == 1
+    clock.now += timedelta(days=1)
+    plugin.init_plugin(config)
+    assert scheduler.add_job.call_count == 2
+    assert plugin.store[plugin._catchup_key] == "2026-12-24"
+    configure_run(plugin, "签到成功")
+    assert job["func"](**job["kwargs"])["result_label"] == "成功"
+    assert scheduler.add_job.call_count == 2
+
+
+@pytest.mark.parametrize("reason", ["disabled", "no_credentials", "onlyonce", "future", "different_weekday", "invalid_cron", "pending", "uncertain", "exhausted", "already_scheduled", "signin_success", "signin_signed", "result_success", "result_signed"])
+def test_catchup_exclusions(plugin, clock, reason):
+    scheduler = Mock(running=False)
+    plugin._ensure_scheduler.__globals__["BackgroundScheduler"] = Mock(return_value=scheduler)
+    scheduler.get_jobs.return_value = [SimpleNamespace(id="onlyonce")]
+    config = {"enabled": True, "manual_cookies": "auth=synthetic", "cron": "0 8 * * *"}
+    today = plugin._site_today()
+    if reason == "disabled":
+        config["enabled"] = False
+    elif reason == "no_credentials":
+        config["manual_cookies"] = ""
+    elif reason == "onlyonce":
+        config["onlyonce"] = True
+    elif reason in {"future", "different_weekday", "invalid_cron"}:
+        config["cron"] = {"future": "0 11 * * *", "different_weekday": "0 8 * * thu", "invalid_cron": "invalid"}[reason]
+    elif reason in {"pending", "uncertain", "exhausted"}:
+        plugin.store[plugin._retry_state_key] = {"date": today, "attempt": 3 if reason == "exhausted" else 0,
+                                               "pending": reason == "pending", "submission_unknown": reason == "uncertain"}
+    elif reason == "already_scheduled":
+        plugin.store[plugin._catchup_key] = today
+    else:
+        field = "signin_status" if reason.startswith("signin") else "result_label"
+        plugin.store[plugin._history_key] = [{"executed_at": today + " 08:30:00", field: "成功" if reason.endswith("success") else "已签到"}]
+    plugin.init_plugin(config)
+    if reason == "onlyonce":
+        scheduler.add_job.assert_called_once()
+        assert scheduler.add_job.call_args.kwargs["func"] == plugin.run_by_onlyonce
+        assert not plugin._onlyonce
+        assert plugin.update_config.call_args.args[0]["onlyonce"] is False
+    else:
+        scheduler.add_job.assert_not_called()
+    if reason != "already_scheduled":
+        assert plugin._catchup_key not in plugin.store
+
+
+@pytest.mark.parametrize("cron", ["0 10 * * *", "0 * * * *"])
+def test_catchup_includes_exact_trigger_and_first_daily_trigger(plugin, clock, cron):
+    plugin._cron = cron
+    plugin._ensure_scheduler = Mock()
+    plugin._schedule_catchup()
+    plugin._ensure_scheduler.return_value.add_job.assert_called_once()
+
+
+def test_catchup_ignores_yesterday_success_and_exhaustion(plugin, clock):
+    clock.now = datetime(2026, 12, 22, 16, 30, tzinfo=timezone.utc)
+    plugin._cron = "0 0 * * *"
+    plugin.store[plugin._history_key] = [{"executed_at": "2026-12-22 08:00:00", "result_label": "成功"}]
+    plugin.store[plugin._retry_state_key] = {"date": "2026-12-22", "attempt": 3}
+    plugin.store[plugin._catchup_key] = "2026-12-22"
+    plugin._ensure_scheduler = Mock()
+    plugin._schedule_catchup()
+    assert plugin.store[plugin._catchup_key] == "2026-12-23"
+    plugin._ensure_scheduler.return_value.add_job.assert_called_once()
+
+
+def test_login_failure_remains_retryable_without_submission_guard(plugin, clock):
+    configure_run(plugin)
+    plugin._login = Mock(return_value=(False, "登录失败"))
+    scheduler = Mock(running=False)
+    scheduler.get_jobs.return_value = []
+    plugin._scheduler = scheduler
+    result = plugin.run_once(source="cron", skip_delay=True)
+    assert result["retryable"] is True
+    assert not plugin._submission_guarded()
+    assert scheduler.add_job.call_args.kwargs["id"] == "sijishe_retry"
+
+
+@pytest.mark.parametrize("version", ["v2", "v3"])
+def test_manifest_version_and_history(version):
+    entry = json.loads((ROOT / f"package.{version}.json").read_text())["SijisheSignIn"]
+    assert entry["version"] == "1.2.1"
+    assert next(iter(entry["history"])) == "v1.2.1"
+    assert "FlareSolverr" in entry["history"]["v1.2.1"] and "补跑" in entry["history"]["v1.2.1"] and "do=profile" in entry["history"]["v1.2.1"]

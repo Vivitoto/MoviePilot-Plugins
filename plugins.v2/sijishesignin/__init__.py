@@ -4,7 +4,6 @@ import json
 import random
 import re
 import threading
-import time
 import urllib.parse
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
@@ -72,7 +71,7 @@ class SijisheSignIn(_PluginBase):
     plugin_name = "司机签到自用"
     plugin_desc = "自动登录并完成论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/sijishe-v2.png"
-    plugin_version = "1.2.0"
+    plugin_version = "1.2.1"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "sijishe_"
@@ -91,8 +90,6 @@ class SijisheSignIn(_PluginBase):
     _timeout = 20
     _timezone = "Asia/Shanghai"
     _uid = ""
-    _use_flaresolverr = False
-    _flaresolverr_url = "http://127.0.0.1:8191/v1"
     _retry_count = 3
     _retry_interval_minutes = 5
 
@@ -102,6 +99,7 @@ class SijisheSignIn(_PluginBase):
     _user_info_key = "user_info"
     _asset_history_key = "asset_history"
     _retry_state_key = "retry_state"
+    _catchup_key = "catchup_date"
 
     def init_plugin(self, config: dict = None):
         self.stop_service()
@@ -118,8 +116,6 @@ class SijisheSignIn(_PluginBase):
                 self._base_url = str(config.get("base_url") or "https://xsijishe.com").strip().rstrip("/")
                 self._timeout = max(1, int(config.get("timeout") or 20))
                 self._uid = str(config.get("uid") or "").strip()
-                self._use_flaresolverr = config.get("use_flaresolverr", False)
-                self._flaresolverr_url = str(config.get("flaresolverr_url") or "http://127.0.0.1:8191/v1").strip()
                 retry_count = config.get("retry_count", 3)
                 retry_interval = config.get("retry_interval_minutes", 5)
                 self._retry_count = max(0, int(3 if retry_count in (None, "") else retry_count))
@@ -139,6 +135,8 @@ class SijisheSignIn(_PluginBase):
                 self.__update_config()
                 if self._scheduler.get_jobs():
                     self._scheduler.start()
+            elif self.get_state():
+                self._schedule_catchup()
         except Exception as e:
             logger.error("司机社签到自用初始化错误，请检查配置")
 
@@ -159,8 +157,6 @@ class SijisheSignIn(_PluginBase):
             "timeout": self._timeout,
             "timezone": self._timezone,
             "uid": self._uid,
-            "use_flaresolverr": self._use_flaresolverr,
-            "flaresolverr_url": self._flaresolverr_url,
             "retry_count": self._retry_count,
             "retry_interval_minutes": self._retry_interval_minutes,
         })
@@ -214,7 +210,6 @@ class SijisheSignIn(_PluginBase):
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 4}, 'content': [{'component': 'VSwitch', 'props': {'model': 'enabled', 'label': '启用插件'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 4}, 'content': [{'component': 'VSwitch', 'props': {'model': 'notify', 'label': '发送通知'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 4}, 'content': [{'component': 'VSwitch', 'props': {'model': 'onlyonce', 'label': '保存后执行一次'}}]},
-                                        {'component': 'VCol', 'props': {'cols': 12, 'md': 4}, 'content': [{'component': 'VSwitch', 'props': {'model': 'use_flaresolverr', 'label': '使用 FlareSolverr'}}]},
                                     ]
                                 }
                             ]
@@ -235,10 +230,9 @@ class SijisheSignIn(_PluginBase):
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'password', 'label': '密码', 'type': 'password'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'uid', 'label': 'UID（可选）', 'placeholder': '如 747026'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'base_url', 'label': '站点地址', 'placeholder': 'https://xsijishe.com'}}]},
-                                        {'component': 'VCol', 'props': {'cols': 12}, 'content': [{'component': 'VTextarea', 'props': {'model': 'manual_cookies', 'label': '手动 Cookie（敏感凭据，可替代账号密码）', 'rows': 3, 'auto-grow': True, 'placeholder': '从已登录浏览器复制 Cookie；Cookie 与 FlareSolverr 可同时使用'}}]},
+                                        {'component': 'VCol', 'props': {'cols': 12}, 'content': [{'component': 'VTextarea', 'props': {'model': 'manual_cookies', 'label': '手动 Cookie（敏感凭据，可替代账号密码）', 'rows': 3, 'auto-grow': True, 'placeholder': '从已登录浏览器复制 Cookie，优先于账号密码'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'proxy_url', 'label': '代理地址', 'placeholder': 'http://127.0.0.1:7890'}}]},
                                         {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'timeout', 'label': '请求超时（秒）', 'type': 'number', 'placeholder': '20'}}]},
-                                        {'component': 'VCol', 'props': {'cols': 12}, 'content': [{'component': 'VTextField', 'props': {'model': 'flaresolverr_url', 'label': 'FlareSolverr 地址', 'placeholder': 'http://127.0.0.1:8191/v1'}}]},
                                     ]
                                 }
                             ]
@@ -281,8 +275,6 @@ class SijisheSignIn(_PluginBase):
             "timeout": 20,
             "timezone": "Asia/Shanghai",
             "uid": "",
-            "use_flaresolverr": False,
-            "flaresolverr_url": "http://127.0.0.1:8191/v1",
             "retry_count": 3,
             "retry_interval_minutes": 5,
         }
@@ -472,7 +464,7 @@ class SijisheSignIn(_PluginBase):
             "Upgrade-Insecure-Requests": "1",
         })
         if self._proxy_url:
-            session.trust_env = False  # 不让宿主的环境代理覆盖本插件与 FlareSolverr 共用的出口
+            session.trust_env = False
             session.proxies.update({"http": self._proxy_url, "https": self._proxy_url})
         return session
 
@@ -542,7 +534,6 @@ class SijisheSignIn(_PluginBase):
         if reward:
             lines.append(f"🎁 签到奖励：{reward}")
         lines.extend([
-            f"🧭 执行模式：{'FlareSolverr' if result.get('use_flaresolverr') else 'requests'}",
             f"📝 结果说明：{result.get('message', '-')}",
         ])
         return "\n".join(lines)
@@ -582,89 +573,6 @@ class SijisheSignIn(_PluginBase):
                 if parts and parts[0].isdigit():
                     return parts[0]
         return self._uid or None
-    def _extract_uid_from_fs_cookies(self, cookies: List[dict]) -> Optional[str]:
-        import urllib.parse
-        for cookie in cookies or []:
-            name = cookie.get("name", "")
-            value = str(cookie.get("value", ""))
-            if "creditnotice" in name:
-                decoded = urllib.parse.unquote(value)
-                match = re.search(r'(\d+)', decoded)
-                if match:
-                    return match.group(1)
-            if "lastcheckfeed" in name:
-                parts = urllib.parse.unquote(value).split("|")
-                if parts and parts[0].isdigit():
-                    return parts[0]
-        return self._uid or None
-
-    def _fs_call(self, payload: Dict[str, Any], timeout: Optional[int] = None) -> Dict[str, Any]:
-        with requests.Session() as control:
-            control.trust_env = False
-            r = control.post(self._flaresolverr_url, json=payload, timeout=timeout or max(self._timeout * 4, 90))
-            r.raise_for_status()
-            data = r.json()
-        if data.get("status") != "ok":
-            raise RuntimeError("FlareSolverr 调用失败")
-        return data
-
-    def _fs_proxy(self) -> Optional[Dict[str, Any]]:
-        return {"url": self._proxy_url} if self._proxy_url else None
-
-    def _fs_create_session(self) -> str:
-        sid = f"sijishe-{int(time.time())}-{random.randint(1000,9999)}"
-        self._fs_call({"cmd": "sessions.create", "session": sid}, timeout=30)
-        return sid
-
-    def _fs_destroy_session(self, sid: str):
-        try:
-            self._fs_call({"cmd": "sessions.destroy", "session": sid}, timeout=30)
-        except Exception:
-            pass
-
-    def _fs_get(self, sid: str, url: str, max_timeout: int = 90000) -> Dict[str, Any]:
-        payload = {"cmd": "request.get", "session": sid, "url": url, "maxTimeout": max_timeout}
-        proxy = self._fs_proxy()
-        if proxy:
-            payload["proxy"] = proxy
-        return self._fs_call(payload)
-
-    def _fs_seed_clearance(self, sid: str, session: requests.Session):
-        """匿名获取站点辅助 Cookie；认证 Cookie 只加入 requests 会话。"""
-        solution = self._fs_get(sid, self._sign_page_url()).get("solution") or {}
-        if (solution.get("status") != 200 or not solution.get("url")
-                or not self._same_origin(solution["url"])):
-            raise ValueError("站点验证结果无法确认")
-        host = urllib.parse.urlsplit(self._base_url).hostname
-        user_agent = solution.get("userAgent")
-        if isinstance(user_agent, str) and user_agent and len(user_agent) <= 512 and "\n" not in user_agent and "\r" not in user_agent:
-            session.headers["User-Agent"] = user_agent
-        copied = False
-        for cookie in solution.get("cookies") or []:
-            if not isinstance(cookie, dict):
-                continue
-            name, value = cookie.get("name"), cookie.get("value")
-            domain = str(cookie.get("domain") or host).lstrip(".").lower()
-            path = cookie.get("path") or "/"
-            if (name not in {"cf_clearance", "__cf_bm"} and not (isinstance(name, str) and name.startswith("cf_chl_"))):
-                continue
-            if (not isinstance(value, str) or not value or not host or host != domain
-                    or not isinstance(path, str) or not path.startswith("/") or path.startswith("//")):
-                continue
-            session.cookies.set(name, value, domain=domain, path=path,
-                                secure=self._base_url.startswith("https://"))
-            copied = True
-        if not copied:
-            raise ValueError("未获得可用的站点验证 Cookie")
-
-    def _fs_post(self, sid: str, url: str, post_data: str, headers: Optional[Dict[str, str]] = None, max_timeout: int = 90000) -> Dict[str, Any]:
-        payload = {"cmd": "request.post", "session": sid, "url": url, "postData": post_data, "maxTimeout": max_timeout}
-        if headers:
-            payload["headers"] = headers
-        proxy = self._fs_proxy()
-        if proxy:
-            payload["proxy"] = proxy
-        return self._fs_call(payload)
 
     def _parse_user_info_html(self, html_text: str, uid: Optional[str] = None) -> Dict[str, Any]:
         raw_html = html.unescape(html_text or "")
@@ -765,7 +673,9 @@ class SijisheSignIn(_PluginBase):
             return None
 
         urls = [
-            f"{self._base_url}/home.php?mod=space&uid={uid}",
+            # 个人空间主页（mod=space&uid=）把积分写成「112169 积分」（数字在前）且没有
+            # 威望/车票/贡献，解析不出资产；资料页 do=profile 的「统计信息」一次给全
+            # 积分/威望/车票/贡献，还带注册时间、最后访问、用户组，所以放第一位。
             f"{self._base_url}/home.php?mod=space&uid={uid}&do=profile",
             f"{self._base_url}/home.php?mod=spacecp&ac=credit&showcredit=1",
         ]
@@ -869,63 +779,6 @@ class SijisheSignIn(_PluginBase):
             if match:
                 rewards[label] = int(match.group(1))
         return self._format_reward_map(rewards)
-
-    def _refresh_user_info_fs(self, sid: str, uid: Optional[str] = None):
-        target_uid = uid or self._uid
-        if not target_uid:
-            solution = self._fs_get(sid, self._sign_page_url()).get("solution") or {}
-            self._solution_text(solution)
-            target_uid = self._extract_uid_from_fs_cookies(solution.get("cookies") or [])
-            if not target_uid:
-                self._log_step("刷新用户信息失败：无法确定 UID")
-                return None
-        urls = [
-            f"{self._base_url}/home.php?mod=space&uid={target_uid}",
-            f"{self._base_url}/home.php?mod=space&uid={target_uid}&do=profile",
-            f"{self._base_url}/home.php?mod=spacecp&ac=credit&showcredit=1",
-        ]
-        info: Optional[Dict[str, Any]] = None
-        for index, url in enumerate(urls):
-            if index > 0:
-                self._log_step(f"资料页未解析到资产，尝试备用页面: {url}")
-            data = self._fs_get(sid, url)
-            sol = data.get("solution", {})
-            html_text = self._solution_text(sol)
-            parsed = self._parse_user_info_html(html_text, uid=target_uid)
-            info = self._merge_user_info(info or parsed, parsed)
-            if self._has_asset_info(info):
-                break
-        if not info or not self._has_asset_info(info):
-            self._log_step("刷新用户信息失败：资料页没有可确认的资产数据")
-            return None
-        self.save_data(self._user_info_key, info)
-        self._save_asset_point(info)
-        return info
-
-    def _login_fs(self, sid: str) -> Tuple[bool, str]:
-        if self._manual_cookies:
-            return False, "手动 Cookie 模式请关闭 FlareSolverr"
-        try:
-            data = self._fs_get(sid, f"{self._base_url}/member.php?mod=logging&action=login&infloat=yes&handlekey=login&inajax=1&ajaxtarget=fwin_content_login")
-            sol = data.get("solution", {})
-            html_text = sol.get("response") or ""
-            formhash = self._get_formhash(html_text)
-            loginhash = self._get_loginhash(html_text)
-            if not formhash:
-                return False, "无法获取 formhash"
-            if not loginhash:
-                return False, "无法获取 loginhash"
-            post_data = (
-                f"formhash={formhash}&referer={requests.utils.quote(self._base_url + '/', safe='')}&"
-                f"username={requests.utils.quote(self._username, safe='')}&password={self._md5(self._password)}&questionid=0&answer="
-            )
-            data = self._fs_post(sid, f"{self._base_url}/member.php?mod=logging&action=login&loginsubmit=yes&handlekey=login&loginhash={loginhash}&inajax=1", post_data, headers={"Content-Type": "application/x-www-form-urlencoded"})
-            cookies = data.get("solution", {}).get("cookies") or []
-            if any(c.get("name") == "SgL6_2132_auth" or "auth" in c.get("name", "").lower() for c in cookies):
-                return True, "登录成功"
-            return False, "登录失败，未获得 auth cookie"
-        except Exception as e:
-            return False, "FlareSolverr 登录异常"
 
     def _same_origin(self, url: str) -> bool:
         base = urllib.parse.urlsplit(self._base_url)
@@ -1087,32 +940,6 @@ class SijisheSignIn(_PluginBase):
             raise ValueError("签到页面状态无法确认")
         return response.text or ""
 
-    def _signin_fs(self, sid: str) -> Tuple[bool, str, Optional[str]]:
-        if self._manual_cookies:
-            self._signin_retry_safe = False
-            return False, "手动 Cookie 模式请关闭 FlareSolverr", None
-
-        def read_page():
-            solution = self._fs_get(sid, self._sign_page_url()).get("solution", {})
-            return self._solution_text(solution)
-
-        def submit(fields):
-            solution = self._fs_post(
-                sid, self._sign_post_url(), urllib.parse.urlencode(fields),
-                headers=self._sign_headers(),
-            ).get("solution", {})
-            return self._solution_text(solution)
-
-        return self._signin_flow(read_page, submit)
-
-    def _solution_text(self, solution: Dict[str, Any]) -> str:
-        target = solution.get("url")
-        if target and not self._same_origin(target):
-            raise ValueError("站点响应地址不匹配")
-        if solution.get("status") != 200:
-            raise ValueError("站点响应状态无法确认")
-        return solution.get("response") or ""
-
     def _parse_manual_cookies(self) -> Dict[str, str]:
         raw = re.sub(r"^\s*Cookie\s*:\s*", "", self._manual_cookies, flags=re.I)
         cookies = {}
@@ -1134,9 +961,6 @@ class SijisheSignIn(_PluginBase):
                 if not cookies:
                     raise ValueError("Cookie 配置无效")
                 for name, value in cookies.items():
-                    if (self._use_flaresolverr and name in {"cf_clearance", "__cf_bm"}
-                            and any(c.name == name for c in session.cookies)):
-                        continue
                     session.cookies.set(name, value, domain=host,
                                         path="/", secure=self._base_url.startswith("https://"))
                     added_names.append(name)
@@ -1217,16 +1041,67 @@ class SijisheSignIn(_PluginBase):
         except Exception as e:
             return False, "登录异常"
 
-    def run_once(self, source: str = "manual"):
+    def _ensure_scheduler(self):
+        if self._scheduler is None:
+            self._scheduler = BackgroundScheduler(timezone=settings.TZ)
+        if not self._scheduler.running:
+            self._scheduler.start()
+        return self._scheduler
+
+    def _delayed_cron_run(self):
+        self._log_step("延时结束，开始执行（cron）")
+        return self.run_once(source="cron", skip_delay=True)
+
+    def _schedule_catchup(self):
+        try:
+            now = datetime.now(ZoneInfo(self._timezone))
+            trigger = CronTrigger.from_crontab(self._cron, timezone=ZoneInfo(self._timezone))
+            first_run = trigger.get_next_fire_time(None, now.replace(hour=0, minute=0, second=0, microsecond=0))
+        except Exception:
+            return
+        if first_run is None or first_run > now:
+            return
+        today = self._site_today()
+        history = self.get_data(self._history_key) or []
+        if isinstance(history, list) and any(
+            isinstance(item, dict)
+            and str(item.get("executed_at") or "").startswith(today)
+            and (item.get("signin_status") in {"已签到", "成功"}
+                 or item.get("result_label") in {"成功", "已签到"})
+            for item in history
+        ):
+            return
+        retry_state = self.get_data(self._retry_state_key) or {}
+        if (self._onlyonce or self._submission_guarded()
+                or (retry_state.get("date") == today and retry_state.get("attempt", 0) >= self._retry_count)
+                or self.get_data(self._catchup_key) == today):
+            return
+        self.save_data(self._catchup_key, today)
+        self._ensure_scheduler().add_job(
+            func=self.run_once,
+            trigger="date",
+            run_date=now + timedelta(seconds=random.randint(60, 300)),
+            id=f"{self.plugin_config_prefix}cron_catchup",
+            kwargs={"source": "cron", "skip_delay": True},
+            replace_existing=True,
+        )
+        self._log_step("已错过当天定时，安排补跑")
+
+    def run_once(self, source: str = "manual", skip_delay: bool = False):
         steps: List[str] = []
         trigger_text = self._source_text(source)
-        
-        # 定时任务随机延时
-        if str(source).strip().lower() == 'cron' and not self._submission_guarded():
+
+        if source == "cron" and not skip_delay and not self._submission_guarded():
             delay_seconds = random.randint(60, 1800)
+            self._ensure_scheduler().add_job(
+                func=self._delayed_cron_run,
+                trigger="date",
+                run_date=datetime.now(ZoneInfo(self._timezone)) + timedelta(seconds=delay_seconds),
+                id=f"{self.plugin_config_prefix}cron_delayed",
+                replace_existing=True,
+            )
             self._log_step(f"随机延时 {delay_seconds // 60} 分 {delay_seconds % 60} 秒后开始执行（{source}）")
-            steps.append(f"⏳ 定时任务随机延时 {delay_seconds // 60} 分 {delay_seconds % 60} 秒")
-            time.sleep(delay_seconds)
+            return
 
         result = {
             'executed_at': self._now_text(),
@@ -1259,34 +1134,12 @@ class SijisheSignIn(_PluginBase):
                 self.post_message(mtype=NotificationType.Plugin, title=f"【{self.plugin_name}】", text=self._notify_text(result))
             return result
 
-        session = None
-        fs_session = None
-        fs_only = self._use_flaresolverr and not self._manual_cookies
-        result['use_flaresolverr'] = self._use_flaresolverr
         steps.append(f"🌐 代理：{self._proxy_display()}")
         self._log_step(f"开始执行签到流程（{trigger_text}）")
 
         try:
-            if self._use_flaresolverr:
-                try:
-                    fs_session = self._fs_create_session()
-                    steps.append("🛡️ 已创建 FlareSolverr 会话")
-                except Exception:
-                    if fs_only:
-                        raise
-                    steps.append("⚠️ FlareSolverr 会话创建失败，继续按直连处理")
-            if not fs_only:
-                session = self._session()
-                steps.append("🌐 已创建 requests 会话")
-                if fs_session:
-                    try:
-                        self._fs_seed_clearance(fs_session, session)
-                        steps.append("🛡️ 已获取站点辅助 Cookie")
-                    except Exception:
-                        # FlareSolverr 只是可选的辅助：站点没有发起挑战时它本就不会给
-                        # clearance，调用失败/没解开挑战也一样。手动 Cookie 继续走直连，
-                        # 由后面的登录态校验决定成败，不再让整轮直接报错。
-                        steps.append("⚠️ FlareSolverr 未取得站点辅助 Cookie，按直连继续")
+            session = self._session()
+            steps.append("🌐 已创建 requests 会话")
 
             # 1. 登录
             steps.append('🔐 开始登录')
@@ -1297,8 +1150,6 @@ class SijisheSignIn(_PluginBase):
                         session.cookies.set(name, value, domain=urllib.parse.urlsplit(self._base_url).hostname,
                                             path="/", secure=self._base_url.startswith("https://"))
                 login_success, login_msg = True, "仅只读核查，不提交登录"
-            elif fs_only:
-                login_success, login_msg = self._login_fs(fs_session)
             else:
                 login_success, login_msg = self._login(session)
             result['login_status'] = '成功' if login_success else '失败'
@@ -1315,15 +1166,13 @@ class SijisheSignIn(_PluginBase):
                 self._save_result(result)
                 if self._notify:
                     self.post_message(mtype=NotificationType.Plugin, title=f"【{self.plugin_name}】", text=self._notify_text(result))
-                if fs_session:
-                    self._fs_destroy_session(fs_session)
                 self._handle_retry_after_result(result, "登录失败")
                 return result
 
             # 1.5 签到前资产快照（用于后续对比算奖励）
             pre_info = None
             try:
-                pre_info = self._refresh_user_info_fs(fs_session, uid=self._uid or None) if fs_only else self._refresh_user_info_requests(session, uid=self._uid or None)
+                pre_info = self._refresh_user_info_requests(session, uid=self._uid or None)
                 self._log_step(f"签到前资产快照：积分 {pre_info.get('credits') or '-'} / 威望 {pre_info.get('prestige') or '-'} / 车票 {pre_info.get('tickets') or '-'} / 贡献 {pre_info.get('contribution') or '-'}")
             except Exception as e:
                 self._log_step("签到前资产快照失败")
@@ -1332,10 +1181,7 @@ class SijisheSignIn(_PluginBase):
             steps.append('✍️ 开始签到')
             self._log_step("开始签到")
             result['retryable'] = False
-            if fs_only:
-                sign_success, sign_msg, reward = self._signin_fs(fs_session)
-            else:
-                sign_success, sign_msg, reward = self._signin(session)
+            sign_success, sign_msg, reward = self._signin(session)
             result['retryable'] = self._signin_retry_safe
             result['signin_status'] = ('已签到' if '已签到' in sign_msg else '成功') if sign_success else '失败'
             result['reward'] = reward
@@ -1347,7 +1193,7 @@ class SijisheSignIn(_PluginBase):
 
             # 3. 用户信息
             try:
-                info = self._refresh_user_info_fs(fs_session, uid=self._uid or None) if fs_only else self._refresh_user_info_requests(session, uid=self._uid or None)
+                info = self._refresh_user_info_requests(session, uid=self._uid or None)
                 if info:
                     steps.append(f"👤 已刷新用户信息：积分 {info.get('credits') or '-'} / 威望 {info.get('prestige') or '-'} / 贡献 {info.get('contribution') or '-'}")
                     # 资产对比：不仅在 reward 为空时兜底，也用于补全响应里缺失的奖励字段。
@@ -1386,8 +1232,6 @@ class SijisheSignIn(_PluginBase):
                 result['signin_status'] = '失败'
             logger.error(f"司机社签到自用执行失败：{type(e).__name__}")
 
-        if fs_session:
-            self._fs_destroy_session(fs_session)
         self._save_result(result)
         if self._notify:
             self.post_message(mtype=NotificationType.Plugin, title=f"【{self.plugin_name}】", text=self._notify_text(result))
