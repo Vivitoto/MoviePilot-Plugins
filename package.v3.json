@@ -31,11 +31,12 @@
     "name": "司机签到自用",
     "description": "自动登录并完成论坛签到。",
     "labels": "签到,自动化,消息通知",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/sijishe-v2.png",
     "author": "Vivitoto",
     "level": 1,
     "history": {
+      "v1.2.2": "新增自动补签卡：断签时自动买卡并补签，可配置常备补签卡数量与保留车票余额。",
       "v1.2.1": "移除 FlareSolverr（requests+代理+手动 Cookie 直连即可）；定时任务延时改为非阻塞调度并在错过当天定时后补跑一次；用户资料刷新改从个人资料页（do=profile）读取，空间主页只剩数字在前的「积分」且缺其它资产，不再浪费一次请求。",
       "v1.2.0": "手动 Cookie 模式下，FlareSolverr 没拿到站点辅助 Cookie（连不上、挑战解不开，或站点没发起挑战所以本来就没有 clearance）时不再让整轮报错，改为直连继续，由登录态校验决定成败；异常提示带上异常类型，日志能直接看出原因。",
       "v1.1.9": "支持手动 Cookie 登录（可替代账号密码），可与代理、FlareSolverr 组合使用：FlareSolverr 只负责处理 Cloudflare 挑战，登录 Cookie 不交给它；签到改为读取新站表单后 POST，提交结果不明确时当天不再重复提交；同时修复资料页跳转被误判登录失效、资产数据读取和 UID 解析的问题。默认站点改为 https://xsijishe.com",

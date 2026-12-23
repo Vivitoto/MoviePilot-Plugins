@@ -71,7 +71,7 @@ class SijisheSignIn(_PluginBase):
     plugin_name = "司机签到自用"
     plugin_desc = "自动登录并完成论坛签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/sijishe-v2.png"
-    plugin_version = "1.2.1"
+    plugin_version = "1.2.2"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "sijishe_"
@@ -80,6 +80,9 @@ class SijisheSignIn(_PluginBase):
 
     _enabled = False
     _notify = True
+    _auto_ticket = False
+    _ticket_keep = 0
+    _ticket_min_balance = 0
     _onlyonce = False
     _cron = "10 9 * * *"
     _username = ""
@@ -103,6 +106,14 @@ class SijisheSignIn(_PluginBase):
 
     def init_plugin(self, config: dict = None):
         self.stop_service()
+        ticket_config = config or {}
+        self._auto_ticket = ticket_config.get('auto_ticket', False)
+        for field in ('ticket_keep', 'ticket_min_balance'):
+            try:
+                value = max(0, int(ticket_config.get(field) or 0))
+            except (ValueError, TypeError, OverflowError):
+                value = 0
+            setattr(self, '_' + field, value)
         try:
             if config:
                 self._enabled = config.get("enabled", False)
@@ -147,6 +158,9 @@ class SijisheSignIn(_PluginBase):
         self.update_config({
             "enabled": self._enabled,
             "notify": self._notify,
+            "auto_ticket": self._auto_ticket,
+            "ticket_keep": self._ticket_keep,
+            "ticket_min_balance": self._ticket_min_balance,
             "onlyonce": self._onlyonce,
             "cron": self._cron,
             "username": self._username,
@@ -238,6 +252,19 @@ class SijisheSignIn(_PluginBase):
                             ]
                         }]
                     },
+                    {
+                        'component': 'VCard',
+                        'props': {'variant': 'flat', 'class': 'mb-4'},
+                        'content': [
+                            {'component': 'div', 'props': {'class': 'text-subtitle-2 font-weight-bold mb-3'}, 'text': '🎫 补签卡'},
+                            {'component': 'VRow', 'content': [
+                                {'component': 'VCol', 'props': {'cols': 12}, 'content': [{'component': 'VSwitch', 'props': {'model': 'auto_ticket', 'label': '自动补签卡（断签自动购买并使用）'}}]},
+                                {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'ticket_keep', 'label': '常备补签卡数量（0=仅断签时购买）', 'type': 'number'}}]},
+                                {'component': 'VCol', 'props': {'cols': 12, 'md': 6}, 'content': [{'component': 'VTextField', 'props': {'model': 'ticket_min_balance', 'label': '保留车票余额（低于此数不购买）', 'type': 'number'}}]},
+                            ]},
+                            {'component': 'div', 'text': '补签卡单价约 300 车票，补签只修复连续签到/断签天数，不发放当日签到奖励；车票不足或低于保留余额时只记录失败、不强行购买。'},
+                        ]
+                    },
                     # ── Card 3：定时与重试 ──────────────────────────────
                     {
                         'component': 'VCard',
@@ -265,6 +292,9 @@ class SijisheSignIn(_PluginBase):
         ], {
             "enabled": False,
             "notify": True,
+            "auto_ticket": False,
+            "ticket_keep": 0,
+            "ticket_min_balance": 0,
             "onlyonce": False,
             "cron": "10 9 * * *",
             "username": "",
@@ -530,6 +560,10 @@ class SijisheSignIn(_PluginBase):
             f"🔐 登录状态：{result.get('login_status', '-')}",
             f"✍️ 签到状态：{result.get('signin_status', '-')}",
         ]
+        ticket_status = result.get('ticket_status')
+        ticket_message = result.get('ticket_message')
+        if ticket_status:
+            lines.append(f"🎫 补签卡：{ticket_status}{('：' + ticket_message) if ticket_message else ''}")
         reward = result.get('reward')
         if reward:
             lines.append(f"🎁 签到奖励：{reward}")
@@ -790,6 +824,209 @@ class SijisheSignIn(_PluginBase):
             and target.scheme == base.scheme and target.netloc == base.netloc
             and not target.username and not target.password
         )
+
+    def _ticket_page_url(self) -> str:
+        if not self._same_origin(self._base_url):
+            raise ValueError("站点地址配置无效")
+        return f"{self._base_url}/plugin.php?id=k_misign:misc&operation=magics"
+
+    def _read_ticket_page(self, session) -> str:
+        response = session.get(self._ticket_page_url(), timeout=self._timeout, allow_redirects=False)
+        if response.status_code != 200:
+            raise ValueError("补签中心页面状态无法确认")
+        if not self._logged_in_page(response.text):
+            raise ValueError("补签中心页面未确认登录态")
+        return response.text
+
+    def _ticket_form_url(self, form) -> str:
+        try:
+            target = urllib.parse.urljoin(self._base_url + "/", form['attrs'].get('action') or '')
+            parts = urllib.parse.urlsplit(target)
+            query = urllib.parse.parse_qs(parts.query)
+            if (self._same_origin(target) and parts.path in {'/plugin.php', 'plugin.php'}
+                    and query.get('id') == ['k_misign:misc']
+                    and query.get('operation') == ['magics']
+                    and len(query.get('act', [])) == 1 and query['act'][0].strip()):
+                return target
+        except (ValueError, KeyError, TypeError):
+            pass
+        raise ValueError("补签表单地址不受信任")
+
+    def _parse_ticket_state(self, text) -> Dict[str, Any]:
+        state = dict.fromkeys(('owned', 'balance', 'stock', 'price', 'missed', 'buy_form'))
+        state.update(use_forms=[], malicious=False)
+        for field in ('owned', 'balance', 'stock'):
+            match = re.search(r'data-' + field + r'[^>]*>\s*([\d,]+)', text or '', re.I)
+            if match:
+                try:
+                    state[field] = int(match.group(1).replace(',', ''))
+                except ValueError:
+                    pass
+        match = re.search(r"data-price=['\"](\d+)['\"]", text or '', re.I)
+        if not match:
+            match = re.search(r'单价\s*<b>\s*([\d,]+)\s*车票', text or '')
+        if match:
+            try:
+                state['price'] = int(match.group(1).replace(',', ''))
+            except ValueError:
+                pass
+        for form in self._parse_sign_page(text).forms:
+            attrs = form['attrs']
+            marker = attrs.get('data-ticket-form') or ''
+            try:
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(attrs.get('action') or '').query)
+            except ValueError:
+                query = {}
+            is_buy = marker == 'buy' or query.get('act') == ['buy']
+            if is_buy or 'data-ticket-form' in attrs or query.get('act') == ['use'] or 'use' in marker:
+                try:
+                    self._ticket_form_url(form)
+                except ValueError:
+                    state['malicious'] = True
+                    continue
+                if is_buy:
+                    state['buy_form'] = form
+                else:
+                    state['use_forms'].append(form)
+        if state['use_forms']:
+            state['missed'] = len(state['use_forms'])
+        elif '无断签' in (text or ''):
+            state['missed'] = 0
+        return state
+
+    def _submit_ticket_form(self, session, form, overrides=None) -> Tuple[Optional[bool], str, Optional[Dict[str, Any]]]:
+        target = self._ticket_form_url(form)
+        fields = dict(form['fields'])
+        fields.pop('ticket_return', None)
+        fields.update(overrides or {})
+        parts = urllib.parse.urlsplit(self._base_url)
+        headers = {'Content-Type': 'application/x-www-form-urlencoded',
+                   'Referer': self._ticket_page_url(), 'Origin': f'{parts.scheme}://{parts.netloc}'}
+        response = session.post(target, data=fields, headers=headers, timeout=self._timeout, allow_redirects=False)
+        if response.status_code != 200:
+            return None, "HTTP 状态无法确认", None
+        try:
+            data = json.loads(response.text or '')
+        except (ValueError, TypeError):
+            return None, "响应无法解析", None
+        if not isinstance(data, dict) or 'code' not in data or 'message' not in data:
+            return None, "响应无法解析", None
+        return data.get('code') == 'ok', str(data.get('message') or '')[:120], data
+
+    def _ticket_message(self, message, form) -> str:
+        message = str(message or '')
+        for name, value in form['fields']:
+            if name.lower() in {'formhash', 'cookie'} and value:
+                message = message.replace(value, '[已隐藏]')
+        return ' '.join(message.split())[:120]
+
+    def _buy_tickets(self, session, state, need) -> Tuple[bool, int, str]:
+        if need <= 0:
+            return True, 0, ''
+        if (not state.get('buy_form') or not isinstance(state.get('price'), int) or state['price'] <= 0
+                or not isinstance(state.get('balance'), int) or not isinstance(state.get('stock'), int)
+                or not isinstance(state.get('owned'), int)):
+            return False, 0, '补签卡购买信息不完整，未购买'
+        bought = 0
+        while bought < need:
+            affordable = (state['balance'] - self._ticket_min_balance) // state['price']
+            if affordable <= 0:
+                return False, bought, '车票不足或低于保留余额，未购买'
+            if state['stock'] <= 0:
+                return False, bought, '补签卡库存不足，未购买'
+            chunk = min(need - bought, affordable, state['stock'], 20)
+            ok, message, data = self._submit_ticket_form(session, state['buy_form'], {'num': str(chunk)})
+            if ok is None:
+                return False, bought, '购买结果未确认，已停止'
+            if not ok:
+                return False, bought, '购买失败：' + self._ticket_message(message, state['buy_form'])
+            bought += chunk
+            for field, fallback in (('owned', state['owned'] + chunk),
+                                    ('balance', state['balance'] - chunk * state['price']),
+                                    ('stock', state['stock'] - chunk)):
+                state[field] = data[field] if type(data.get(field)) is int else fallback
+            self._log_step('补签卡购买：' + self._ticket_message(message, state['buy_form']))
+        return True, bought, f'已购买 {bought} 张补签卡'
+
+    def _ticket_flow(self, session) -> Dict[str, Any]:
+        result = {'status': '', 'message': '', 'steps': []}
+        if not self._auto_ticket:
+            return result
+        result['status'] = '成功'
+        messages = []
+        used = 0
+        bought = 0
+        uncertain = False
+
+        def record(message, failed=False):
+            self._log_step(message)
+            result['steps'].append('🎫 ' + message)
+            messages.append(message)
+            if failed:
+                result['status'] = '失败'
+
+        def read_state():
+            state = self._parse_ticket_state(self._read_ticket_page(session))
+            if state['malicious']:
+                raise ValueError('补签表单地址不受信任')
+            return state
+
+        try:
+            state = read_state()
+            values = {key: value if value is not None else '-' for key, value in state.items()}
+            missed = state['missed']
+            record(f"补签卡：持有 {values['owned']} 张 / 余额 {values['balance']} 车票 / 单价 {values['price']} 车票 / 断签 {missed if missed is not None else '未知'} 天")
+            if missed is None:
+                record('未能判断断签状态，跳过自动补签')
+            elif missed == 0:
+                record('未发现断签')
+            else:
+                if state['owned'] is None:
+                    record('补签卡持有数量未知，停止处理', True)
+                    result['message'] = '；'.join(messages)
+                    return result
+                if state['owned'] < missed:
+                    ok, count, message = self._buy_tickets(session, state, missed - state['owned'])
+                    bought += count
+                    record(message, not ok)
+                    uncertain = '结果未确认' in message
+                if not uncertain:
+                    for attempt in range(31):
+                        state = read_state()
+                        if not state['use_forms']:
+                            break
+                        if state['owned'] is None or state['owned'] <= 0:
+                            record('补签卡不足或持有数量未知，未完成补签', True)
+                            break
+                        form = state['use_forms'][0]
+                        ok, message, data = self._submit_ticket_form(session, form)
+                        if ok is None:
+                            record('补签结果未确认，已停止', True)
+                            uncertain = True
+                            break
+                        if not ok:
+                            record('补签失败：' + self._ticket_message(message, form), True)
+                            break
+                        used += 1
+                        record('已补签（' + (self._ticket_message(message, form) or '成功') + '）')
+                    else:
+                        record('补签次数达到安全上限，已停止', True)
+            if not uncertain and self._ticket_keep > 0:
+                state = read_state()
+                if state['owned'] is None:
+                    record('补签卡持有数量未知，未购买', True)
+                elif state['owned'] < self._ticket_keep:
+                    ok, count, message = self._buy_tickets(session, state, self._ticket_keep - state['owned'])
+                    bought += count
+                    record(message, not ok)
+            if used:
+                record(f'已补签 {used} 天')
+            if bought:
+                record(f'已购买 {bought} 张补签卡')
+        except Exception as error:
+            record(f'补签卡处理失败（{type(error).__name__}）', True)
+        result['message'] = '；'.join(messages)
+        return result
 
     def _sign_page_url(self) -> str:
         if not self._same_origin(self._base_url):
@@ -1109,6 +1346,8 @@ class SijisheSignIn(_PluginBase):
             'source_text': trigger_text,
             'login_status': '未开始',
             'signin_status': '未开始',
+            'ticket_status': '',
+            'ticket_message': '',
             'reward': None,
             'result_label': '执行中',
             'message': '',
@@ -1205,6 +1444,19 @@ class SijisheSignIn(_PluginBase):
                         self._log_step(f"签到奖励（资产对比补全）：{reward}")
             except Exception as info_error:
                 steps.append("⚠️ 用户信息刷新失败")
+
+            if self._auto_ticket and not self._submission_guarded():
+                try:
+                    ticket_result = self._ticket_flow(session)
+                    if ticket_result.get('steps'):
+                        steps.extend(ticket_result['steps'])
+                    result['ticket_status'] = ticket_result.get('status', '')
+                    result['ticket_message'] = ticket_result.get('message', '')
+                except Exception as error:
+                    result['ticket_status'] = '失败'
+                    result['ticket_message'] = '补签卡处理异常'
+                    self._log_step(f"补签卡处理失败（{type(error).__name__}）")
+                    steps.append('🎫 补签卡处理失败')
 
             result.update({
                 'result_label': result['signin_status'],

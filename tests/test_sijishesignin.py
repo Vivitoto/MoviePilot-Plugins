@@ -30,6 +30,35 @@ FORM = '''<form method="POST" action="plugin.php?id=k_misign:sign&amp;operation=
 PAGE = IDENTITY + FORM
 
 
+def ticket_page(owned=1, balance=110240, stock=12201, missed=0, price=300):
+    wallet = ''.join(f'<b data-{name}>{value:,} {unit}</b>' for name, value, unit in (
+        ('owned', owned, '张'), ('balance', balance, '车票'), ('stock', stock, '张')
+    ) if value is not None)
+    buy = f'''<form method="post" data-ticket-form="buy"
+        action="plugin.php?id=k_misign:misc&amp;operation=magics&amp;act=buy">
+        <input type="hidden" name="formhash" value="ticket-secret">
+        <input type="hidden" name="ticket_return" value="1">
+        <input type="number" name="num" min="1" max="20" value="1">
+        <button data-price="{price}">购买</button></form>'''
+    uses = ''.join(f'''<form method="post" data-ticket-form="use"
+        action="plugin.php?id=k_misign:misc&amp;operation=magics&amp;act=use">
+        <input type="hidden" name="formhash" value="ticket-secret">
+        <input type="hidden" name="ticket_return" value="1">
+        <input type="hidden" name="day" value="2026-12-{21 - index}">
+        <input name="arbitrary" value="a=b&amp;c"></form>''' for index in range(missed or 0))
+    summary = '当前无断签' if missed == 0 else ''
+    return (IDENTITY + '<div class="xsj-sign-tickets" data-ticket="center">' + wallet
+            + f'单价<b>{price} 车票</b>' + buy + '<section>最近 30 天' + uses + summary + '</section></div>')
+
+
+def ticket_reply(**overrides):
+    data = dict(code='ok', message='补签成功', owned=0, stock=12200, balance=110240,
+                days=243, mdays=1, lasted=88, progress=dict(label='Lv.4', hint='', percent=90),
+                html='<div></div>')
+    data.update(overrides)
+    return json.dumps(data, ensure_ascii=False)
+
+
 class CookieJar(list):
     def set(self, name, value, **kwargs):
         self.append(SimpleNamespace(name=name, value=value, **kwargs))
@@ -69,6 +98,28 @@ class Session:
         return SimpleNamespace(text=text, status_code=200, raise_for_status=lambda: None)
 
 
+class TicketSession(Session):
+    def __init__(self, pages=(), responses=()):
+        super().__init__(pages)
+        self.responses = list(responses)
+
+    def post(self, url, **kwargs):
+        self.calls.append(('POST', url, kwargs))
+        return self.reply(self.responses.pop(0))
+
+    @staticmethod
+    def reply(value):
+        if isinstance(value, Exception):
+            raise value
+        if isinstance(value, tuple):
+            return SimpleNamespace(status_code=value[0], text=value[1])
+        return Session.reply(value)
+
+    @property
+    def posts(self):
+        return [call for call in self.calls if call[0] == 'POST']
+
+
 @pytest.fixture(params=["plugins.v2", "plugins.v3"])
 def plugin(request, monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", Mock(side_effect=AssertionError("Network forbidden")))
@@ -102,6 +153,286 @@ def plugin(request, monkeypatch):
     instance.post_message = Mock()
     instance.source = source
     return instance
+
+
+def test_ticket_disabled_never_requests(plugin):
+    session = TicketSession()
+    assert plugin._ticket_flow(session) == dict(status='', message='', steps=[])
+    assert session.calls == []
+
+
+def test_ticket_no_missed_no_purchase(plugin):
+    plugin._auto_ticket = True
+    session = TicketSession([ticket_page()])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '成功'
+    assert '未发现断签' in result['message']
+    assert '持有 1 张 / 余额 110240 车票 / 单价 300 车票 / 断签 0 天' in result['steps'][0]
+    assert session.posts == []
+    plugin._log_step.assert_any_call('未发现断签')
+
+
+def test_ticket_use_existing_generic_fields(plugin):
+    plugin._auto_ticket = True
+    page = ticket_page(missed=1)
+    session = TicketSession([page, page, ticket_page(owned=0)], [ticket_reply()])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '成功'
+    assert '已补签 1 天' in result['message']
+    assert len(session.posts) == 1
+    method, target, kwargs = session.posts[0]
+    assert target.endswith('&act=use')
+    assert kwargs['data'] == dict(formhash='ticket-secret', day='2026-12-21', arbitrary='a=b&c')
+    assert kwargs['headers'] == {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Referer': plugin._ticket_page_url(), 'Origin': plugin._base_url,
+    }
+    assert kwargs['timeout'] == plugin._timeout
+    assert kwargs['allow_redirects'] is False
+    assert 'ticket-secret' not in str(plugin._log_step.mock_calls)
+
+
+def test_ticket_buy_two_then_use_two(plugin):
+    plugin._auto_ticket = True
+    session = TicketSession([
+        ticket_page(owned=0, missed=2), ticket_page(owned=2, missed=2),
+        ticket_page(owned=1, missed=1), ticket_page(owned=0),
+    ], [ticket_reply(owned=2, balance=109640), ticket_reply(owned=1), ticket_reply()])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '成功'
+    assert '已补签 2 天' in result['message'] and '已购买 2 张' in result['message']
+    assert [call[1].split('act=')[-1] for call in session.posts] == ['buy', 'use', 'use']
+    assert session.posts[0][2]['data']['num'] == '2'
+    assert all('ticket_return' not in call[2]['data'] for call in session.posts)
+
+
+def test_ticket_balance_reserve_prevents_purchase(plugin):
+    plugin._auto_ticket = True
+    plugin._ticket_min_balance = 400
+    page = ticket_page(owned=0, balance=500, missed=1)
+    session = TicketSession([page, page])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '失败'
+    assert '车票不足或低于保留余额' in result['message']
+    assert not session.posts
+
+
+def test_ticket_purchase_chunks_and_wallet_updates(plugin):
+    state = plugin._parse_ticket_state(ticket_page(owned=0, balance=10000))
+    session = TicketSession(responses=[ticket_reply(owned=20, balance=4000, stock=12181),
+                                       ticket_reply(owned=25, balance=2500, stock=12176)])
+    assert plugin._buy_tickets(session, state, 25) == (True, 25, '已购买 25 张补签卡')
+    assert [call[2]['data']['num'] for call in session.posts] == ['20', '5']
+    assert (state['owned'], state['balance'], state['stock']) == (25, 2500, 12176)
+
+
+@pytest.mark.parametrize('response', ['not json', (302, '{}'), (500, '{}'), '[]', '{}', '{"code":"ok"}'])
+@pytest.mark.parametrize('operation', ['buy', 'use'])
+def test_ticket_uncertain_stops_all_writes(plugin, response, operation):
+    plugin._auto_ticket = True
+    plugin._ticket_keep = 25
+    page = ticket_page(owned=0 if operation == 'buy' else 1, missed=1)
+    session = TicketSession([page, page], [response])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '失败'
+    assert '结果未确认，已停止' in result['message']
+    assert len(session.posts) == 1
+    form = plugin._parse_ticket_state(page)['buy_form']
+    assert plugin._submit_ticket_form(TicketSession(responses=[response]), form)[0] is None
+
+
+@pytest.mark.parametrize('keep', [0, 1])
+def test_ticket_keep_stock(plugin, keep):
+    plugin._auto_ticket = True
+    plugin._ticket_keep = keep
+    page = ticket_page(owned=0, balance=1000)
+    session = TicketSession([page, page], [ticket_reply(owned=1, balance=700)])
+    assert plugin._ticket_flow(session)['status'] == '成功'
+    assert len(session.posts) == keep
+    if keep:
+        assert session.posts[0][2]['data']['num'] == '1'
+
+
+@pytest.mark.parametrize('value,expected', [(None, 0), ('', 0), ('bad', 0), (-5, 0), ('3', 3), ([], 0)])
+def test_ticket_config_and_form(plugin, value, expected):
+    plugin.init_plugin()
+    assert not plugin._auto_ticket
+    assert plugin._ticket_keep == plugin._ticket_min_balance == 0
+    plugin.init_plugin(dict(auto_ticket=True, ticket_keep=value, ticket_min_balance=value))
+    assert plugin._auto_ticket
+    assert plugin._ticket_keep == plugin._ticket_min_balance == expected
+    plugin._SijisheSignIn__update_config()
+    config = plugin.update_config.call_args.args[0]
+    assert config['auto_ticket'] is True
+    assert config['ticket_keep'] == config['ticket_min_balance'] == expected
+    form, defaults = plugin.get_form()
+    assert defaults['auto_ticket'] is False
+    assert defaults['ticket_keep'] == defaults['ticket_min_balance'] == 0
+    text = json.dumps(form, ensure_ascii=False)
+    assert text.index('账号与站点') < text.index('🎫 补签卡') < text.index('定时与重试')
+    assert all(f'"model": "{key}"' in text for key in ('auto_ticket', 'ticket_keep', 'ticket_min_balance'))
+    plugin.init_plugin({})
+    assert not plugin._auto_ticket
+
+
+@pytest.mark.parametrize('enabled,guarded', [(False, False), (True, False), (True, True)])
+@pytest.mark.parametrize('failure', [False, True])
+def test_ticket_run_integration_and_notification(plugin, enabled, guarded, failure):
+    plugin._auto_ticket = enabled
+    plugin._username, plugin._password = 'tester', 'secret'
+    plugin._session = Mock(return_value=TicketSession())
+    plugin._login = Mock(return_value=(True, '登录成功'))
+    plugin._signin = Mock(return_value=(True, '签到成功', None))
+    plugin._signin_retry_safe = False
+    plugin._submission_guarded = Mock(return_value=guarded)
+    plugin._refresh_user_info_requests = Mock(return_value={})
+    plugin._ticket_flow = Mock(return_value=dict(status='失败', message='车票不足', steps=['🎫 测试']))
+    if failure:
+        plugin._ticket_flow.side_effect = ValueError('private-url-cookie')
+    result = plugin.run_once()
+    assert result['result_label'] == '成功'
+    if enabled and not guarded:
+        plugin._ticket_flow.assert_called_once()
+        assert result['ticket_status'] == '失败'
+        assert result['ticket_message'] == ('补签卡处理异常' if failure else '车票不足')
+        assert '🎫 补签卡：失败：' in plugin._notify_text(result)
+        assert ('🎫 补签卡处理失败' if failure else '🎫 测试') in result['steps']
+    else:
+        plugin._ticket_flow.assert_not_called()
+        assert result['ticket_status'] == result['ticket_message'] == ''
+        assert '🎫 补签卡：' not in plugin._notify_text(result)
+    assert 'private-url-cookie' not in str(plugin._log_step.mock_calls)
+
+
+@pytest.mark.parametrize('action', [
+    'https://other.invalid/plugin.php?id=k_misign:misc&operation=magics&act=use',
+    '//other.invalid/plugin.php?id=k_misign:misc&operation=magics&act=use',
+    'plugin.php?id=k_misign:sign&operation=magics&act=use',
+    'plugin.php?id=k_misign:misc&operation=qiandao&act=use',
+    'plugin.php?id=k_misign:misc&operation=magics',
+    'other.php?id=k_misign:misc&operation=magics&act=use',
+    'plugin.php?id=k_misign:misc&operation=magics&act=use&act=buy',
+])
+def test_ticket_untrusted_forms_rejected(plugin, action):
+    plugin._auto_ticket = True
+    page = ticket_page(missed=1).replace(
+        'plugin.php?id=k_misign:misc&amp;operation=magics&amp;act=use', html.escape(action, quote=True))
+    session = TicketSession([page])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '失败'
+    assert not session.posts
+    form = plugin._parse_sign_page(page).forms[-1]
+    with pytest.raises(ValueError, match='不受信任'):
+        plugin._submit_ticket_form(session, form)
+
+
+@pytest.mark.parametrize('page', [(302, ''), (500, ''), '请先登录', 'Just a moment...', '<div>not logged in</div>'])
+def test_ticket_read_requires_logged_in_200(plugin, page):
+    session = TicketSession([page])
+    with pytest.raises(ValueError):
+        plugin._read_ticket_page(session)
+    assert session.calls[0][2] == dict(timeout=plugin._timeout, allow_redirects=False)
+
+
+def test_ticket_parser_missing_wallet_and_unknown_missed(plugin):
+    state = plugin._parse_ticket_state('')
+    assert all(state[key] is None for key in ('owned', 'balance', 'stock', 'price', 'missed', 'buy_form'))
+    plugin._auto_ticket = True
+    session = TicketSession([ticket_page(missed=None)])
+    result = plugin._ticket_flow(session)
+    assert '未能判断断签状态' in result['message']
+    assert not session.posts
+    page = ticket_page().replace('data-price="300"', '')
+    assert plugin._parse_ticket_state(page)['price'] == 300
+
+
+@pytest.mark.parametrize('field,value', [('owned', None), ('balance', None), ('stock', None), ('stock', 0), ('price', 0), ('buy_form', None)])
+def test_ticket_buy_requires_known_wallet(plugin, field, value):
+    state = plugin._parse_ticket_state(ticket_page())
+    state[field] = value
+    session = TicketSession()
+    assert not plugin._buy_tickets(session, state, 1)[0]
+    assert not session.posts
+    assert plugin._buy_tickets(session, state, 0) == (True, 0, '')
+
+
+def test_ticket_known_purchase_failure_uses_existing_card(plugin):
+    plugin._auto_ticket = True
+    session = TicketSession([ticket_page(missed=2), ticket_page(missed=2), ticket_page(owned=0, missed=1)],
+                            [ticket_reply(code='failed', message='库存不足'), ticket_reply()])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '失败'
+    assert '购买失败：库存不足' in result['message']
+    assert '已补签 1 天' in result['message']
+    assert len(session.posts) == 2
+
+
+@pytest.mark.parametrize('operation', ['buy', 'use'])
+def test_ticket_post_exception_stops_and_redacts(plugin, operation):
+    plugin._auto_ticket = True
+    plugin._ticket_keep = 3
+    page = ticket_page(owned=0 if operation == 'buy' else 1, missed=1)
+    session = TicketSession([page, page], [TimeoutError('secret-url-cookie')])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '失败'
+    assert 'TimeoutError' in result['message']
+    assert 'secret-url-cookie' not in result['message'] + str(plugin._log_step.mock_calls)
+    assert len(session.posts) == 1
+
+
+def test_ticket_failed_use_stops_and_sanitizes_message(plugin):
+    plugin._auto_ticket = True
+    page = ticket_page(missed=1)
+    session = TicketSession([page, page], [ticket_reply(code='failed', message='失败\nticket-secret')])
+    result = plugin._ticket_flow(session)
+    assert result['status'] == '失败'
+    assert '补签失败：失败 [已隐藏]' in result['message']
+    assert 'ticket-secret' not in str(plugin._log_step.mock_calls)
+    assert len(session.posts) == 1
+
+
+@pytest.mark.parametrize('balance,stock,reason', [(1000, 100, '车票'), (10000, 2, '库存')])
+def test_ticket_partial_purchase_never_overspends(plugin, balance, stock, reason):
+    state = plugin._parse_ticket_state(ticket_page(owned=0, balance=balance, stock=stock))
+    session = TicketSession(responses=[json.dumps(dict(code='ok', message='购买成功'))])
+    ok, bought, message = plugin._buy_tickets(session, state, 5)
+    assert not ok
+    assert bought == min(balance // 300, stock)
+    assert reason in message
+    assert state['owned'] == bought
+    assert state['balance'] == balance - bought * 300
+    assert state['stock'] == stock - bought
+    assert len(session.posts) == 1
+
+
+def test_ticket_arbitrary_use_marker_and_fields(plugin):
+    page = ticket_page(missed=1).replace('data-ticket-form="use"', 'data-ticket-form="repair"')
+    page = page.replace('act=use', 'act=repair').replace('name="day"', 'name="unknown_field"')
+    form = plugin._parse_ticket_state(page)['use_forms'][0]
+    session = TicketSession(responses=[ticket_reply()])
+    assert plugin._submit_ticket_form(session, form)[0] is True
+    assert session.posts[0][2]['data']['unknown_field'] == '2026-12-21'
+    assert 'day' not in session.posts[0][2]['data']
+
+
+def test_ticket_invalid_base_url_never_requests(plugin):
+    plugin._auto_ticket = True
+    plugin._base_url = 'https://user:secret@forum.invalid'
+    session = TicketSession()
+    with pytest.raises(ValueError, match='站点地址配置无效'):
+        plugin._ticket_page_url()
+    assert plugin._ticket_flow(session)['status'] == '失败'
+    assert session.calls == []
+
+
+def test_ticket_use_limit(plugin):
+    plugin._auto_ticket = True
+    page = ticket_page(missed=1)
+    session = TicketSession([page] * 32, [ticket_reply()] * 31)
+    result = plugin._ticket_flow(session)
+    assert len(session.posts) == 31
+    assert result['status'] == '失败'
+    assert '安全上限' in result['message']
 
 
 def test_requests_session_keeps_configured_proxy_without_env_override(plugin):
@@ -581,7 +912,7 @@ def test_versions_differ_only_in_sdk_imports():
     source_v3 = (ROOT / "plugins.v3/sijishesignin/__init__.py").read_text()
     normalized = source_v2.replace("from app.core.config import", "from app.sdk.config import").replace("from app.core.event import", "from app.sdk.events import").replace("from app.log import", "from app.sdk.logging import")
     assert normalized == source_v3
-    assert 'plugin_version = "1.2.1"' in source_v2
+    assert 'plugin_version = "1.2.2"' in source_v2
 
 
 def test_removed_transport_has_no_production_references(plugin):
@@ -770,6 +1101,7 @@ def test_login_failure_remains_retryable_without_submission_guard(plugin, clock)
 @pytest.mark.parametrize("version", ["v2", "v3"])
 def test_manifest_version_and_history(version):
     entry = json.loads((ROOT / f"package.{version}.json").read_text())["SijisheSignIn"]
-    assert entry["version"] == "1.2.1"
-    assert next(iter(entry["history"])) == "v1.2.1"
+    assert entry["version"] == "1.2.2"
+    assert next(iter(entry["history"])) == "v1.2.2"
+    assert all(word in entry["history"]["v1.2.2"] for word in ("自动补签卡", "常备", "保留车票余额"))
     assert "FlareSolverr" in entry["history"]["v1.2.1"] and "补跑" in entry["history"]["v1.2.1"] and "do=profile" in entry["history"]["v1.2.1"]
