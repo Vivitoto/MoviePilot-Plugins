@@ -1,5 +1,0 @@
-requests
-pytz
-apscheduler
-curl_cffi
-cloudscraper
