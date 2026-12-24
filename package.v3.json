@@ -33,5 +33,18 @@
       "v2.5.0": "基于 suraxiuxiu WeWorkIPPW 2.4.2 与 issue #37 评论脚本制作自用版：插件 ID 改为 weworkipcb（去掉与 Playwright 同名的 pw 后缀），适配 MoviePilot 新浏览器内核 cloakbrowser，图标改为本仓库托管，并增加 cloakbrowser 缺失时的明确报错。"
     },
     "system_version": ">=3.0.0"
+  },
+  "MagpieQuota": {
+    "name": "Magpie额度监控",
+    "description": "查看 Magpie 网关的账号额度，低于设定阈值时通过 MoviePilot 通知。",
+    "labels": "额度,网关,监控,通知",
+    "version": "1.0.0",
+    "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/magpiequota.png",
+    "author": "Vivitoto",
+    "level": 1,
+    "history": {
+      "v1.0.0": "首次发布：查看 Magpie 网关的账号额度，低于设定阈值时通过 MoviePilot 通知；详情页为 Vue 联邦界面，停留时按间隔刷新、关闭即停，账号默认折叠。适配 MP 深色模式与移动端，使用 Magpie 官方图标，API Key 存插件数据区不回传前端。"
+    },
+    "system_version": ">=3.0.0"
   }
 }

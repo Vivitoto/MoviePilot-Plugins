@@ -3,6 +3,7 @@
 MoviePilot V2/V3 第三方插件仓库，包含以下插件：
 
 - **JuyingSignIn**（聚影签到）：自动登录聚影并完成每日签到。
+- **MagpieQuota**（Magpie额度监控）：查看 Magpie 网关的账号额度，低于设定阈值时通过 MoviePilot 通知。
 - **WeWorkIPCB**（企微配置IP Cloak）：适配 MoviePilot 新浏览器内核 Cloak，定时获取最新动态公网IP，配置到企业微信应用可信IP列表。
 
 ## 目录结构

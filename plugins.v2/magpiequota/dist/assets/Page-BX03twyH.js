@@ -1,0 +1,518 @@
+import { a as _export_sfc, b as __mf_2, c as __mf_7, e as errorText, p as formatTime, d as __mf_15, q as __mf_14, f as __mf_18, g as __mf_16, h as __mf_10, i as __mf_11, j as __mf_13, l as __mf_12, n as __mf_5, o as __mf_9, m as __mf_8, k as __mf_19, r as __mf_4, s as __mf_6, t as __mf_17, v as __mf_20, w as __mf_3, x as __mf_1, u as unwrapResponse } from './_plugin-vue_export-helper-CNNIIDDM.js';
+
+const _hoisted_1 = { class: "mq-page" };
+const _hoisted_2 = { class: "mq-header" };
+const _hoisted_3 = { class: "mq-header__identity" };
+const _hoisted_4 = { class: "mq-header__icon" };
+const _hoisted_5 = { key: 0 };
+const _hoisted_6 = { key: 1 };
+const _hoisted_7 = { class: "mq-header__actions" };
+const _hoisted_8 = { class: "mq-metrics" };
+const _hoisted_9 = { class: "mq-metric mq-metric--info" };
+const _hoisted_10 = { class: "mq-metric__icon" };
+const _hoisted_11 = { class: "mq-metric mq-metric--primary" };
+const _hoisted_12 = { class: "mq-metric__icon" };
+const _hoisted_13 = { class: "mq-metric__icon" };
+const _hoisted_14 = { class: "mq-metric mq-metric--warm" };
+const _hoisted_15 = { class: "mq-metric__icon" };
+const _hoisted_16 = {
+  key: 2,
+  class: "mq-empty"
+};
+const _hoisted_17 = ["aria-expanded", "onClick"];
+const _hoisted_18 = { class: "mq-card__identity" };
+const _hoisted_19 = { class: "mq-card__chevron" };
+const _hoisted_20 = { class: "mq-card__meta" };
+const _hoisted_21 = { key: 0 };
+const _hoisted_22 = { class: "mq-windows" };
+const _hoisted_23 = { class: "mq-win__top" };
+const _hoisted_24 = { class: "mq-win__name" };
+const _hoisted_25 = { class: "mq-win__values" };
+const _hoisted_26 = {
+  key: 0,
+  class: "mq-win__foot"
+};
+const _hoisted_27 = { key: 0 };
+const _hoisted_28 = { key: 1 };
+
+// 宿主传入的实例标识与认证 API，插件分身同样可用。
+
+const _sfc_main = {
+  __name: 'Page',
+  props: {
+  api: { type: Object, default: () => ({}) },
+  pluginId: { type: String, default: '' },
+  sourcePluginId: { type: String, default: '' },
+  nativeSubscribe: { type: Function, default: null },
+},
+  emits: ['action', 'switch', 'close'],
+  setup(__props, { emit: __emit }) {
+
+const props = __props;
+
+const emit = __emit;
+
+const snapshot = __mf_2({ accounts: [], error: null });
+const loading = __mf_2(false);
+const refreshing = __mf_2(false);
+
+let ticker;
+
+const accounts = __mf_7(() => snapshot.value.accounts || []);
+const refreshSeconds = __mf_7(() => Math.max(0, Number(snapshot.value.page_refresh_seconds) || 0));
+const errorMessage = __mf_7(() => errorText(snapshot.value.error));
+const checkedAt = __mf_7(() => formatTime(snapshot.value.checked_at));
+const thresholdText = __mf_7(() => {
+  const threshold = snapshot.value.threshold || {};
+  if (threshold.value === undefined || threshold.value === null) return ''
+  return threshold.mode === 'absolute'
+    ? `阈值 amount ≤ ${threshold.value}`
+    : `阈值剩余 ≤ ${threshold.value}%`
+});
+
+/** 汇总当前快照的账号、监控窗口与最低剩余，供顶部概览展示。 */
+const summary = __mf_7(() => {
+  const all = accounts.value.flatMap(account => account.windows || []);
+  const watched = all.filter(window => window.watched);
+  const remaining = watched
+    .map(window => window.remaining)
+    .filter(value => typeof value === 'number' && Number.isFinite(value));
+  const times = watched
+    .flatMap(window => [window.resets_at, window.runs_out_at])
+    .filter(Boolean)
+    .sort();
+  return {
+    accountCount: accounts.value.length,
+    watchedCount: watched.length,
+    lowCount: watched.filter(window => window.low).length,
+    lowest: remaining.length ? Math.min(...remaining) : null,
+    nextReset: times[0] || null,
+  }
+});
+
+/** 统计单个账号下处于监控范围的窗口数。 */
+function countWatched(account) {
+  return (account.windows || []).filter(window => window.watched).length
+}
+
+/** 统计单个账号下低于阈值的窗口数。 */
+function countLow(account) {
+  return (account.windows || []).filter(window => window.watched && window.low).length
+}
+
+/** 返回单个账号监控窗口里的最低剩余百分比。 */
+function accountLowest(account) {
+  const values = (account.windows || [])
+    .filter(window => window.watched && typeof window.remaining === 'number' && Number.isFinite(window.remaining))
+    .map(window => window.remaining);
+  return values.length ? Math.min(...values) : null
+}
+
+// 账号默认折叠，点击标题展开明细
+const expanded = __mf_2({});
+
+/** 切换单个账号的展开状态。 */
+function toggleAccount(key) {
+  expanded.value = { ...expanded.value, [key]: !expanded.value[key] };
+}
+
+/** 判断账号是否展开。 */
+function isExpanded(key) {
+  return Boolean(expanded.value[key])
+}
+
+/** 读取一次额度快照，供页面首次加载与定时轮询共用。 */
+async function load() {
+  if (loading.value) return
+  loading.value = true;
+  try {
+    const data = await props.api.get(`plugin/${props.pluginId}/status`);
+    snapshot.value = unwrapResponse(data) || { accounts: [], error: null };
+  } catch (err) {
+    snapshot.value = { accounts: [], error: { type: '请求失败', status: err?.status || null } };
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 手动触发一次巡检，结果直接回填到页面。 */
+async function refresh() {
+  if (refreshing.value) return
+  refreshing.value = true;
+  try {
+    const data = await props.api.post(`plugin/${props.pluginId}/refresh`);
+    const result = unwrapResponse(data);
+    if (result) snapshot.value = result;
+    emit('action');
+  } catch (err) {
+    snapshot.value = { accounts: [], error: { type: '请求失败', status: err?.status || null } };
+  } finally {
+    refreshing.value = false;
+  }
+}
+
+/** 按配置间隔启动轮询；间隔为 0 时不启动。 */
+function startTicker(seconds) {
+  stopTicker();
+  if (!seconds || seconds <= 0) return
+  ticker = window.setInterval(() => {
+    // 页面不在前台时跳过，避免后台空转
+    if (document.hidden) return
+    void load();
+  }, seconds * 1000);
+}
+
+/** 停止轮询，页面关闭时调用。 */
+function stopTicker() {
+  if (ticker) {
+    window.clearInterval(ticker);
+    ticker = undefined;
+  }
+}
+
+/** 额度窗口进度条颜色：低于阈值时用错误色。 */
+function barColor(item) {
+  if (item.low) return 'error'
+  return (item.remaining ?? 0) <= 50 ? 'warning' : 'primary'
+}
+
+__mf_15(async () => {
+  await load();
+  startTicker(refreshSeconds.value);
+});
+
+// 关闭详情弹窗时组件卸载，轮询立即停止
+__mf_14(() => stopTicker());
+
+return (_ctx, _cache) => {
+  const _component_VIcon = __mf_18("VIcon");
+  const _component_VChip = __mf_18("VChip");
+  const _component_VBtn = __mf_18("VBtn");
+  const _component_VProgressLinear = __mf_18("VProgressLinear");
+  const _component_VAlert = __mf_18("VAlert");
+
+  return (__mf_16(), __mf_10("div", _hoisted_1, [
+    __mf_11("header", _hoisted_2, [
+      __mf_11("div", _hoisted_3, [
+        __mf_11("div", _hoisted_4, [
+          __mf_13(_component_VIcon, {
+            icon: "mdi-gauge",
+            size: "24"
+          })
+        ]),
+        __mf_11("div", null, [
+          _cache[2] || (_cache[2] = __mf_11("div", { class: "mq-eyebrow" }, "MAGPIE QUOTA", -1)),
+          _cache[3] || (_cache[3] = __mf_11("h1", null, "Magpie额度监控", -1)),
+          __mf_11("p", null, [
+            __mf_12(__mf_5(snapshot.value.gateway || '未配置网关'), 1),
+            (thresholdText.value)
+              ? (__mf_16(), __mf_10("span", _hoisted_5, " · " + __mf_5(thresholdText.value), 1))
+              : __mf_9("", true),
+            (refreshSeconds.value)
+              ? (__mf_16(), __mf_10("span", _hoisted_6, " · 每 " + __mf_5(refreshSeconds.value) + " 秒刷新", 1))
+              : __mf_9("", true),
+            __mf_12(" · 上次刷新 " + __mf_5(checkedAt.value), 1)
+          ])
+        ])
+      ]),
+      __mf_11("div", _hoisted_7, [
+        (summary.value.lowCount)
+          ? (__mf_16(), __mf_8(_component_VChip, {
+              key: 0,
+              size: "small",
+              color: "error",
+              variant: "tonal",
+              "prepend-icon": "mdi-alert-circle-outline"
+            }, {
+              default: __mf_19(() => [
+                __mf_12(__mf_5(summary.value.lowCount) + " 项低于阈值 ", 1)
+              ]),
+              _: 1
+            }))
+          : (__mf_16(), __mf_8(_component_VChip, {
+              key: 1,
+              size: "small",
+              variant: "tonal",
+              "prepend-icon": "mdi-check-circle-outline"
+            }, {
+              default: __mf_19(() => [...(_cache[4] || (_cache[4] = [
+                __mf_12("额度正常", -1)
+              ]))]),
+              _: 1
+            })),
+        __mf_13(_component_VBtn, {
+          class: "mq-refresh-btn",
+          size: "small",
+          variant: "tonal",
+          "prepend-icon": "mdi-refresh",
+          loading: refreshing.value,
+          onClick: refresh
+        }, {
+          default: __mf_19(() => [...(_cache[5] || (_cache[5] = [
+            __mf_12("立即巡检", -1)
+          ]))]),
+          _: 1
+        }, 8, ["loading"]),
+        __mf_13(_component_VBtn, {
+          size: "small",
+          variant: "text",
+          icon: "mdi-cog-outline",
+          "aria-label": "配置",
+          onClick: _cache[0] || (_cache[0] = () => emit('switch'))
+        }),
+        __mf_13(_component_VBtn, {
+          size: "small",
+          variant: "text",
+          icon: "mdi-close",
+          "aria-label": "关闭",
+          onClick: _cache[1] || (_cache[1] = () => emit('close'))
+        })
+      ])
+    ]),
+    (loading.value)
+      ? (__mf_16(), __mf_8(_component_VProgressLinear, {
+          key: 0,
+          indeterminate: "",
+          height: "2",
+          color: "primary",
+          rounded: ""
+        }))
+      : __mf_9("", true),
+    (errorMessage.value)
+      ? (__mf_16(), __mf_8(_component_VAlert, {
+          key: 1,
+          type: "error",
+          variant: "tonal",
+          density: "compact",
+          icon: false
+        }, {
+          default: __mf_19(() => [
+            __mf_12(" 读取额度失败：" + __mf_5(errorMessage.value), 1)
+          ]),
+          _: 1
+        }))
+      : __mf_9("", true),
+    __mf_11("section", _hoisted_8, [
+      __mf_11("div", _hoisted_9, [
+        __mf_11("div", _hoisted_10, [
+          __mf_13(_component_VIcon, {
+            icon: "mdi-account-multiple-outline",
+            size: "17"
+          })
+        ]),
+        __mf_11("div", null, [
+          _cache[6] || (_cache[6] = __mf_11("span", null, "账号", -1)),
+          __mf_11("strong", null, __mf_5(summary.value.accountCount), 1)
+        ])
+      ]),
+      __mf_11("div", _hoisted_11, [
+        __mf_11("div", _hoisted_12, [
+          __mf_13(_component_VIcon, {
+            icon: "mdi-gauge",
+            size: "17"
+          })
+        ]),
+        __mf_11("div", null, [
+          _cache[7] || (_cache[7] = __mf_11("span", null, "监控窗口", -1)),
+          __mf_11("strong", null, __mf_5(summary.value.watchedCount), 1)
+        ])
+      ]),
+      __mf_11("div", {
+        class: __mf_4(["mq-metric", summary.value.lowCount ? 'mq-metric--error' : 'mq-metric--success'])
+      }, [
+        __mf_11("div", _hoisted_13, [
+          __mf_13(_component_VIcon, {
+            icon: summary.value.lowCount ? 'mdi-alert-circle-outline' : 'mdi-check-circle-outline',
+            size: "17"
+          }, null, 8, ["icon"])
+        ]),
+        __mf_11("div", null, [
+          _cache[8] || (_cache[8] = __mf_11("span", null, "低于阈值", -1)),
+          __mf_11("strong", null, __mf_5(summary.value.lowCount), 1)
+        ])
+      ], 2),
+      __mf_11("div", _hoisted_14, [
+        __mf_11("div", _hoisted_15, [
+          __mf_13(_component_VIcon, {
+            icon: "mdi-battery-outline",
+            size: "17"
+          })
+        ]),
+        __mf_11("div", null, [
+          _cache[9] || (_cache[9] = __mf_11("span", null, "最低剩余", -1)),
+          __mf_11("strong", null, __mf_5(summary.value.lowest === null ? '—' : `${summary.value.lowest}%`), 1)
+        ])
+      ])
+    ]),
+    (!accounts.value.length && !loading.value)
+      ? (__mf_16(), __mf_10("div", _hoisted_16, [
+          __mf_13(_component_VIcon, {
+            icon: "mdi-gauge-empty",
+            size: "30"
+          }),
+          _cache[10] || (_cache[10] = __mf_11("span", null, "没有读取到账号额度，请检查网关地址与 API Key。", -1))
+        ]))
+      : __mf_9("", true),
+    (__mf_16(true), __mf_10(__mf_6, null, __mf_17(accounts.value, (account) => {
+      return (__mf_16(), __mf_10("section", {
+        key: account.key,
+        class: __mf_4(["mq-card", { 'is-expanded': isExpanded(account.key), 'has-low': countLow(account) }])
+      }, [
+        __mf_11("button", {
+          type: "button",
+          class: "mq-card__toggle",
+          "aria-expanded": isExpanded(account.key),
+          onClick: $event => (toggleAccount(account.key))
+        }, [
+          __mf_11("div", _hoisted_18, [
+            __mf_11("span", _hoisted_19, [
+              __mf_13(_component_VIcon, {
+                icon: isExpanded(account.key) ? 'mdi-chevron-up' : 'mdi-chevron-down',
+                size: "18"
+              }, null, 8, ["icon"])
+            ]),
+            __mf_11("strong", null, __mf_5(account.display_name), 1),
+            (account.provider)
+              ? (__mf_16(), __mf_8(_component_VChip, {
+                  key: 0,
+                  size: "x-small",
+                  variant: "tonal"
+                }, {
+                  default: __mf_19(() => [
+                    __mf_12(__mf_5(account.provider), 1)
+                  ]),
+                  _: 2
+                }, 1024))
+              : __mf_9("", true),
+            (account.plan)
+              ? (__mf_16(), __mf_8(_component_VChip, {
+                  key: 1,
+                  size: "x-small",
+                  variant: "tonal"
+                }, {
+                  default: __mf_19(() => [
+                    __mf_12(__mf_5(account.plan), 1)
+                  ]),
+                  _: 2
+                }, 1024))
+              : __mf_9("", true),
+            (account.last)
+              ? (__mf_16(), __mf_8(_component_VChip, {
+                  key: 2,
+                  size: "x-small",
+                  variant: "tonal",
+                  color: "primary"
+                }, {
+                  default: __mf_19(() => [...(_cache[11] || (_cache[11] = [
+                    __mf_12("当前账号", -1)
+                  ]))]),
+                  _: 1
+                }))
+              : __mf_9("", true),
+            (!account.watched)
+              ? (__mf_16(), __mf_8(_component_VChip, {
+                  key: 3,
+                  size: "x-small",
+                  variant: "outlined"
+                }, {
+                  default: __mf_19(() => [...(_cache[12] || (_cache[12] = [
+                    __mf_12("未监控", -1)
+                  ]))]),
+                  _: 1
+                }))
+              : __mf_9("", true),
+            (countLow(account))
+              ? (__mf_16(), __mf_8(_component_VChip, {
+                  key: 4,
+                  size: "x-small",
+                  color: "error",
+                  variant: "tonal"
+                }, {
+                  default: __mf_19(() => [
+                    __mf_12(__mf_5(countLow(account)) + " 项低于阈值", 1)
+                  ]),
+                  _: 2
+                }, 1024))
+              : __mf_9("", true)
+          ]),
+          __mf_11("div", _hoisted_20, [
+            __mf_11("span", null, __mf_5(countWatched(account)) + " / " + __mf_5(account.windows.length) + " 个窗口监控中", 1),
+            (accountLowest(account) !== null)
+              ? (__mf_16(), __mf_10("span", _hoisted_21, "最低剩余 " + __mf_5(accountLowest(account)) + "%", 1))
+              : __mf_9("", true)
+          ])
+        ], 8, _hoisted_17),
+        __mf_20(__mf_11("div", _hoisted_22, [
+          (__mf_16(true), __mf_10(__mf_6, null, __mf_17(account.windows, (window) => {
+            return (__mf_16(), __mf_10("div", {
+              key: window.name,
+              class: __mf_4(["mq-win", { 'is-low': window.low, 'is-warn': !window.low && (window.remaining ?? 100) <= 50 }])
+            }, [
+              __mf_11("div", _hoisted_23, [
+                __mf_13(_component_VIcon, {
+                  icon: window.low ? 'mdi-alert-circle-outline' : 'mdi-battery-outline',
+                  size: "17",
+                  color: window.low ? 'error' : undefined
+                }, null, 8, ["icon", "color"]),
+                __mf_11("span", _hoisted_24, __mf_5(window.name), 1),
+                (window.watched)
+                  ? (__mf_16(), __mf_8(_component_VChip, {
+                      key: 0,
+                      size: "x-small",
+                      variant: "outlined"
+                    }, {
+                      default: __mf_19(() => [...(_cache[13] || (_cache[13] = [
+                        __mf_12("监控中", -1)
+                      ]))]),
+                      _: 1
+                    }))
+                  : __mf_9("", true),
+                (window.low)
+                  ? (__mf_16(), __mf_8(_component_VChip, {
+                      key: 1,
+                      size: "x-small",
+                      color: "error"
+                    }, {
+                      default: __mf_19(() => [...(_cache[14] || (_cache[14] = [
+                        __mf_12("低于阈值", -1)
+                      ]))]),
+                      _: 1
+                    }))
+                  : __mf_9("", true),
+                __mf_11("div", _hoisted_25, [
+                  __mf_11("span", null, __mf_5(window.display || '—'), 1),
+                  __mf_11("strong", null, __mf_5(window.remaining === null || window.remaining === undefined ? '—' : `${window.remaining}%`), 1)
+                ])
+              ]),
+              __mf_13(_component_VProgressLinear, {
+                "model-value": window.remaining ?? 0,
+                color: barColor(window),
+                height: "6",
+                rounded: "",
+                "bg-color": "surface-variant"
+              }, null, 8, ["model-value", "color"]),
+              (window.resets_at || window.runs_out_at)
+                ? (__mf_16(), __mf_10("div", _hoisted_26, [
+                    (window.resets_at)
+                      ? (__mf_16(), __mf_10("span", _hoisted_27, "重置 " + __mf_5(__mf_3(formatTime)(window.resets_at)), 1))
+                      : __mf_9("", true),
+                    (window.runs_out_at)
+                      ? (__mf_16(), __mf_10("span", _hoisted_28, "预计用尽 " + __mf_5(__mf_3(formatTime)(window.runs_out_at)), 1))
+                      : __mf_9("", true)
+                  ]))
+                : __mf_9("", true)
+            ], 2))
+          }), 128))
+        ], 512), [
+          [__mf_1, isExpanded(account.key)]
+        ])
+      ], 2))
+    }), 128))
+  ]))
+}
+}
+
+};
+const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-8df9f77a"]]);
+
+export { Page as default };
