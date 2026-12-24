@@ -1,63 +1,14 @@
 {
-  "MoxSignIn": {
-    "name": "Mox签到自用",
-    "description": "自动登录魔性论坛签到。",
-    "labels": "签到,自动化,消息通知",
-    "version": "1.3.7",
-    "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/moxsignin.png",
-    "author": "Vivitoto",
-    "level": 1,
-    "history": {
-      "v1.3.7": "用户资料改成多来源合并。站点把用户数据拆在三处：签到页 props 给站内积分和 discuz（用户组、软妹币/交易魔币/绑定魔币），props.auth.user 给用户名、discuz_user_id 和最后签到时间，资料接口给注册时间、发帖数、在线时长。之前只认资料接口，资产全 0、用户组空、积分还是另一套口径（3213 对 3205）。现在统一按优先级取第一个非空值，每个字段用了哪一路来源都记在 field_sources 里，站点再改字段不用逐个猜。顺带补上累计签到、发帖数、主题数、在线时长、VIP 这几项。",
-      "v1.3.6": "修掉用户资料刷新的根因。资料接口要的是 Discuz 侧的 uid（auth.user.discuz_user_id），不是 auth.user.id —— 后者是 Laravel 用户 id，拿它去查不会报错，只会静默返回另一个账号的资料，然后被「名字对不上就丢弃」的保护逻辑拦下，结果就是签到能过、用户信息却一直不更新。现在统一走一个 uid 解析函数，优先 discuz_user_id，配置里显式填了 user_id 才用配置值。另外修掉只填手动 Cookie、不填账号密码时整个流程直接终止的问题。",
-      "v1.3.5": "新增「手动 Cookie」配置项，绕开登录环节。站点登录接口从图片验证码换成了 GoCaptcha 人机验证（表单要 captcha_pass），自动登录和 cloakbrowser 都过不了滑块，cookie 一旦过期就再也登不回去，只能眼看着每次签到都失败。现在可以在浏览器登录后，把 DevTools 里 Cookie 请求头整段贴进配置，插件优先用它，失效了才退回缓存的 cookie 和账号密码自动登录。同时把失败提示改成直接指向这个配置项，不再只报一句看不懂的 HTTP 422。没有账号密码、只填了 Cookie 时插件也算就绪。",
-      "v1.3.4": "签到和登录失败时不再把站点返回的原始 JSON 直接塞进通知。之前判断验证码错误的依据是响应原文，而站点返回的内容是 \\uXXXX 转义的，原文里根本没有真正的中文，判断永远不成立，结果验证码连续识别错误、今日已签到、站点规则拒绝全都被显示成一串看不懂的转义 JSON。现在统一走一个解析函数，转义过和没转义两种返回形式都能识别，展示时还原成中文，响应被截断也会用省略号标出来。站点返回 NEED_TOPUP 这类业务错误码时直接按码识别，不依赖中文文案，以后站点改措辞也不会失效。另外修掉登录流程里响应体可能还没赋值就被使用导致崩溃的问题。",
-      "v1.3.3": "补上 cookie 过期后不会重新登录的漏洞：上一版把 Cloudflare 的 403 判成「无法判定」放行，缓存 cookie 真过期时流程会直接失败而不再登录。现在浏览器判定未登录时清空缓存、重新登录并重试一次。另外给浏览器返回的资料加一道校验，账号名对不上就丢弃，避免 uid 取错时把别人的资产记进曲线。",
-      "v1.3.2": "修掉登录后整个流程失败的问题。浏览器登录拿到的 cookie 里没有 cf_clearance，requests 会被 Cloudflare 拦成 403，之前把这种 403 当成「会话失效」，刚登录成功就报错退出；现在遇到 CF 拦截不再判失效，签到页请求失败也降级交给浏览器判断。用户资料改由签到时那次浏览器会话顺手取回，不再依赖可能被拦的 requests。另外修掉资料 uid 取错来源的问题：页面里的 auth.user.id 是 discuz 侧的编号，和资料接口要的 Laravel 用户 id 不是一套，拿错了会查到别人的资料。",
-      "v1.3.1": "修复登录：登录页用的是图片验证码而不是 Turnstile，之前一直等 Turnstile 导致登录必然失败。改为自己取验证码、本地 OCR 识别、自己提交登录接口，识别错误自动换一张重试。同时修掉「登录接口返回成功就当登录成功」的误判，改用签到页跳转确认；验证码必须由插件自己取，混用页面加载时那张会因为 key 对不上而失败。",
-      "v1.3.0": "签到改用图片验证码 + 本地 OCR：站点把签到验证换成 5 位图形验证码，接入 ddddocr 在本地识别，不经过任何第三方打码服务。识别结果长度不对或服务端判定验证码错误时自动换图重试，最多 5 次。新增资源拦截（图片/字体/媒体）降低触发限流的概率；登录判定改为访问签到页看是否被踢回登录页，修掉游客 cookie 被误判为已登录的问题。",
-      "v1.2.0": "签到与登录改由真实浏览器执行：站点的 Cloudflare Turnstile 与 cf_clearance 无法用 requests 伪造，改为 cloakbrowser 完成验证后再把 cookie 交给主逻辑。奖励解析改为从页面 data-page 读取奖励表，配合接口返回的奖励下标还原奖励名称。",
-      "v1.1.4": "修复验证码获取失败：站点在 10-24 前后把验证码接口的图片字段从 image 改成 img，插件侧改为两种字段都兼容，避免对方再改一次又挂。",
-      "v1.1.3": "企微菜单优化：保留 /mox_signin 指令可手动执行，但不再占用企业微信“站点”菜单子项，避免超过企微每个菜单最多 5 个子菜单限制。",
-      "v1.0.13": "修复失败重试调度参数错误：APScheduler 使用 replace_existing 替代误写的 replace，避免定时失败后安排重试时触发 DateTrigger 参数异常。",
-      "v1.0.12": "修复重试配置细节：重试次数配置为 0 时不再被默认值覆盖；失败重试触发后不再叠加定时任务随机延时；重试仅限自动定时/重试链路且不跨天安排；重试成功后覆盖当日自动失败记录。",
-      "v1.0.11": "增强页面 GET 请求稳定性：登录页、签到页、验证码和资料页遇到 IncompleteRead/连接中断等瞬时网络错误时自动短延迟重试，避免偶发响应截断导致签到未执行。",
-      "v1.0.10": "修复自动触发失败后重试调度器为空导致的 NoneType get_jobs 异常：失败时自动创建并启动内部重试调度器，避免掩盖真实网络错误。",
-      "v1.0.8": "新增失败自动重试机制：可配置重试次数（默认3次）和重试间隔（默认5分钟），定时任务触发失败后在当按设定间隔自动重试直至成功；优化配置页 UI，采用卡片式三段布局（基本配置/账号与站点/定时与重试），风格与司机签到统一。"
-    },
-    "system_version": ">=3.0.0"
-  },
-  "SijisheSignIn": {
-    "name": "司机签到自用",
-    "description": "自动登录并完成论坛签到。",
-    "labels": "签到,自动化,消息通知",
-    "version": "1.2.2",
-    "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/sijishe-v2.png",
-    "author": "Vivitoto",
-    "level": 1,
-    "history": {
-      "v1.2.2": "新增自动补签卡：断签时自动买卡并补签，可配置常备补签卡数量与保留车票余额。",
-      "v1.2.1": "移除 FlareSolverr（requests+代理+手动 Cookie 直连即可）；定时任务延时改为非阻塞调度并在错过当天定时后补跑一次；用户资料刷新改从个人资料页（do=profile）读取，空间主页只剩数字在前的「积分」且缺其它资产，不再浪费一次请求。",
-      "v1.2.0": "手动 Cookie 模式下，FlareSolverr 没拿到站点辅助 Cookie（连不上、挑战解不开，或站点没发起挑战所以本来就没有 clearance）时不再让整轮报错，改为直连继续，由登录态校验决定成败；异常提示带上异常类型，日志能直接看出原因。",
-      "v1.1.9": "支持手动 Cookie 登录（可替代账号密码），可与代理、FlareSolverr 组合使用：FlareSolverr 只负责处理 Cloudflare 挑战，登录 Cookie 不交给它；签到改为读取新站表单后 POST，提交结果不明确时当天不再重复提交；同时修复资料页跳转被误判登录失效、资产数据读取和 UID 解析的问题。默认站点改为 https://xsijishe.com",
-      "v1.1.8": "修复失败重试调度参数错误：APScheduler 使用 replace_existing 替代误写的 replace，避免定时失败后安排重试时触发 DateTrigger 参数异常。",
-      "v1.0.7": "修复失败重试不生效：定时任务由 MoviePilot 主调度器触发时自动创建并启动内部重试调度器，登录失败分支也会进入重试安排；同时修正重试次数为 0、重试叠加随机延时、手动触发误入重试、跨天重试和重试成功后仍保留当日自动失败记录的问题。",
-      "v1.0.6": "优化签到奖励展示：签到响应已解析到部分奖励时，仍使用签到前后资产快照补全缺失字段，避免 FlareSolverr 模式只显示车票而漏掉积分。",
-      "v1.0.5": "增强用户资产解析：兼容资产数值被 span/a 等开放标签包裹的页面结构，并在普通资料页取不到资产时自动尝试详细资料页和积分页；空 CDATA 签到响应不再误报“奖励提取失败”，改为等待资产对比兜底。",
-      "v1.0.4": "企微菜单优化：保留 /sijishe_signin 指令可手动执行，但不再占用企业微信“站点”菜单子项，避免超过企微每个菜单最多 5 个子菜单限制。",
-      "v1.0.3": "新增失败自动重试机制：可配置重试次数（默认3次）和重试间隔（默认5分钟），定时任务触发失败后在当按设定间隔自动重试直至成功；优化配置页 UI，采用卡片式三段布局（基本配置/账号与站点/定时与重试），风格与 Mox 签到统一。"
-    },
-    "system_version": ">=3.0.0"
-  },
   "JuyingSignIn": {
-    "name": "聚影签到自用",
+    "name": "聚影签到",
     "description": "自动登录聚影并完成每日签到。",
     "labels": "签到,自动化,消息通知",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/juyingsignin.png",
     "author": "Vivitoto",
     "level": 1,
     "history": {
+      "v1.1.5": "去除插件名称、介绍与展示文案中的自用标识。",
       "v1.1.4": "修复聚影签到流程：登录前先获取 CSRF，登录与鉴权接口补齐 Origin/Referer/X-Requested-With，请求签到状态和用户资料后按 checked_today 跳过重复签到，支持 X-Refreshed-Token 并在签到后刷新资料。",
       "v1.0.3": "将证书主机名不匹配/证书校验失败和登录、签到接口 HTTP 404 判定为站点配置或 API 不可用的不可重试失败：仍记录失败并通知，但不再安排每日失败重试。",
       "v1.0.2": "新增“使用代理”配置开关：代理地址可保留但仅在开关开启时生效，避免误走代理；兼容旧配置中已填写代理地址的用户。",
@@ -67,14 +18,15 @@
     "system_version": ">=3.0.0"
   },
   "NodeSeekSignIn": {
-    "name": "Nodeseek签到自用",
+    "name": "Nodeseek签到",
     "description": "通过 Cookie 自动完成 NodeSeek 每日签到。",
     "labels": "签到,自动化,消息通知,NodeSeek",
-    "version": "1.1.9",
+    "version": "1.2.0",
     "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/nodeseeksignin.png",
     "author": "Vivitoto",
     "level": 1,
     "history": {
+      "v1.2.0": "去除插件名称、介绍与展示文案中的自用标识。",
       "v1.1.9": "修复运行期请求状态复用：curl_cffi/cloudscraper 单次执行内复用会话并承接响应 Cookie，用户信息刷新默认关闭且仅在显式启用时请求。",
       "v1.0.8": "优化请求兜底日志：curl_cffi/cloudscraper 切换备用链路时使用更清晰的提示，避免误解为最终签到失败。",
       "v1.0.7": "新增 requirements.txt 自动安装 curl_cffi/cloudscraper，并移除 FlareSolverr 配置与代码，改为纯 curl_cffi/cloudscraper/requests 链路。",
@@ -84,33 +36,16 @@
     },
     "system_version": ">=3.0.0"
   },
-  "SehuatangSignin": {
-    "name": "98签到自用",
-    "description": "98签到自用辅助：推送验证码链接，手动验证后继续提交签到。",
-    "labels": "签到,手动验证,消息通知,验证码",
-    "version": "1.3.1",
-    "author": "Vivitoto",
-    "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/shtsignin.png",
-    "level": 1,
-    "history": {
-      "v1.3.1": "优化自动回帖候选扫描与重试：未找到合适候选帖时在当日窗口内重排同一次尝试且不记录/通知；真实失败才消耗尝试次数；新增每轮最大扫描页数配置，支持按版块翻页扫描候选帖。",
-      "v1.3.0": "修复自动回帖详情页表格内容重复显示的问题：截断单元格不再同时在 td 和内部 div 写入相同文本，避免 MoviePilot 渲染时一条记录在同一格重复两遍。",
-      "v1.2.9": "修复自动回帖最小间隔仅在单账号内生效的问题：每日自动回帖计划改为所有账号全局错峰，避免多个账号在短时间内连续回帖。",
-      "v1.2.8": "修复自动回帖详情页误显示计划任务：查看回帖详情仅展示真实回帖历史，不再把今日自动回帖计划/后续跳过任务追加到底部，避免看起来像重复回帖记录。",
-      "v1.2.7": "修复自动回帖详情页表格列错位与旧记录标题污染：标题/回帖结果保持分列显示；优化自动回帖回复多样性：生成提示只带入最近4条成功回复，并用本地校验拦截相似语义、句式骨架和评价套路。",
-      "v1.2.6": "修复自动回帖风险链接检测：遇到非法方括号主机名时标记为高风险而不是抛出异常，避免异常链接中断候选主题筛选。"
-    },
-    "system_version": ">=3.0.0"
-  },
   "WeWorkIPCB": {
-    "name": "企微配置IP Cloak自用版",
-    "description": "自用版：适配 MoviePilot 新浏览器内核 Cloak，定时获取最新动态公网IP，配置到企业微信应用可信IP列表。",
-    "labels": "企业微信,动态IP,自动化,Cloak浏览器,自用",
-    "version": "2.5.3",
+    "name": "企微配置IP Cloak",
+    "description": "适配 MoviePilot 新浏览器内核 Cloak，定时获取最新动态公网IP，配置到企业微信应用可信IP列表。",
+    "labels": "企业微信,动态IP,自动化,Cloak浏览器",
+    "version": "2.5.4",
     "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/weworkipcb.png",
     "author": "Vivitoto",
     "level": 2,
     "history": {
+      "v2.5.4": "去除插件名称、介绍与展示文案中的自用标识。",
       "v2.5.3": "修复 CloakBrowser/Chromium 偶发 SIGSEGV 被误判为 cookie 失效的问题：浏览器进程异常时保留当前 cookie 状态并等待下轮重试；CookieCloud/手动配置暂时取不到新 cookie 时，回退使用上次缓存 cookie 继续校验。",
       "v2.5.2": "修复 Playwright Sync API 与 MoviePilot asyncio 事件循环冲突导致 cookie 校验持续失败的问题：将全部浏览器操作（ChangeIP / refresh_cookie / login）放入独立线程池执行，避免 \"It looks like you are using Playwright Sync API inside the asyncio loop\" 报错。",
       "v2.5.1": "登录二维码 loading gif 改用 Gitee 镜像（vivitoto97/MoviePilot-Plugins）以缓解国内 raw.githubusercontent.com 访问慢/不通的问题，避免占位图加载不出来。",

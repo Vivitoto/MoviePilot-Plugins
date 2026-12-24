@@ -204,17 +204,18 @@ def _plugin_with_session(session: FakeSession):
 
 
 class JuyingSigninNonRetryableTest(unittest.TestCase):
-    def test_juying_version_metadata_is_1_0_4_with_recent_history_first(self):
+    def test_juying_version_metadata_is_1_1_5_with_recent_history_first(self):
         init_source = _plugin_source()
         package = json.loads(PACKAGE_JSON.read_text(encoding="utf-8"))
         juying = package["JuyingSignIn"]
 
-        self.assertIn('plugin_version = "1.0.4"', init_source)
-        self.assertEqual(juying["version"], "1.0.4")
+        self.assertIn('plugin_version = "1.1.5"', init_source)
+        self.assertEqual(juying["version"], "1.1.5")
         self.assertEqual(
             list(juying["history"]),
             [
-                "v1.0.4",
+                "v1.1.5",
+                "v1.1.4",
                 "v1.0.3",
                 "v1.0.2",
                 "v1.0.1",

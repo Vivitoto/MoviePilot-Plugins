@@ -32,13 +32,13 @@ except Exception as err:  # pragma: no cover - depends on MoviePilot runtime ima
 
 class WeWorkIPCB(_PluginBase):
     # 插件名称
-    plugin_name = "企微配置IP Cloak自用版"
+    plugin_name = "企微配置IP Cloak"
     # 插件描述
-    plugin_desc = "自用版：适配 MoviePilot 新浏览器内核，定时获取最新动态公网IP，配置到企业微信应用的可信IP列表里。"
+    plugin_desc = "适配 MoviePilot 新浏览器内核 Cloak，定时获取最新动态公网IP，配置到企业微信应用可信IP列表。"
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/weworkipcb.png"
     # 插件版本
-    plugin_version = "2.5.3"
+    plugin_version = "2.5.4"
     # 插件作者
     plugin_author = "Vivitoto"
     # 作者主页
@@ -1032,7 +1032,7 @@ class WeWorkIPCB(_PluginBase):
                                         "props": {
                                             "type": "info",
                                             "variant": "tonal",
-                                            "text": "自用版仓库：https://github.com/Vivitoto/MoviePilot-Plugins；原始插件来自 suraxiuxiu/MoviePilot-Plugins。",
+                                            "text": "插件仓库：https://github.com/Vivitoto/MoviePilot-Plugins；原始插件来自 suraxiuxiu/MoviePilot-Plugins。",
                                         },
                                     }
                                 ],

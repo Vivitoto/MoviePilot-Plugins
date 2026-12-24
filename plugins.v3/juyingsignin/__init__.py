@@ -22,10 +22,10 @@ class NonRetryableSiteError(RuntimeError):
 
 
 class JuyingSignIn(_PluginBase):
-    plugin_name = "聚影签到自用"
+    plugin_name = "聚影签到"
     plugin_desc = "自动登录聚影并完成每日签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/juyingsignin.png"
-    plugin_version = "1.1.4"
+    plugin_version = "1.1.5"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "juyingsignin_"
@@ -73,13 +73,13 @@ class JuyingSignIn(_PluginBase):
                 self._retry_interval_minutes = max(1, int(5 if retry_interval in (None, "") else retry_interval))
 
             if self._onlyonce:
-                logger.info("聚影签到自用：保存配置后执行一次")
+                logger.info("聚影签到：保存配置后执行一次")
                 self._scheduler = BackgroundScheduler(timezone=settings.TZ)
                 self._scheduler.add_job(
                     func=self.run_by_onlyonce,
                     trigger="date",
                     run_date=datetime.now(tz=pytz.timezone(settings.TZ)) + timedelta(seconds=3),
-                    name="聚影签到自用",
+                    name="聚影签到",
                     kwargs={},
                 )
                 self._onlyonce = False
@@ -87,7 +87,7 @@ class JuyingSignIn(_PluginBase):
                 if self._scheduler.get_jobs():
                     self._scheduler.start()
         except Exception as e:
-            logger.error(f"聚影签到自用初始化错误：{str(e)}", exc_info=True)
+            logger.error(f"聚影签到初始化错误：{str(e)}", exc_info=True)
 
     def get_state(self) -> bool:
         return self._enabled and bool(self._username and self._password)
@@ -131,7 +131,7 @@ class JuyingSignIn(_PluginBase):
             return []
         return [{
             "id": "JuyingSignIn",
-            "name": "聚影签到自用",
+            "name": "聚影签到",
             "trigger": CronTrigger.from_crontab(self._cron),
             "func": self.run_by_cron,
             "kwargs": {},
@@ -867,7 +867,7 @@ class JuyingSignIn(_PluginBase):
             self._log_step(f"执行失败：{str(e)}")
             self._mark_failed_result(result, str(e), retryable=False, failure_type="site_api_unavailable")
             self._save_result(result)
-            logger.error(f"聚影签到自用执行失败：{str(e)}", exc_info=True)
+            logger.error(f"聚影签到执行失败：{str(e)}", exc_info=True)
             if self._notify:
                 self.post_message(mtype=NotificationType.Plugin, title=f"【{self.plugin_name}】", text=self._notify_text(result))
             self._handle_retry_after_result(result, "签到失败（站点/API不可用）")
@@ -877,7 +877,7 @@ class JuyingSignIn(_PluginBase):
             self._log_step(f"执行失败：{str(e)}")
             self._mark_failed_result(result, str(e))
             self._save_result(result)
-            logger.error(f"聚影签到自用执行失败：{str(e)}", exc_info=True)
+            logger.error(f"聚影签到执行失败：{str(e)}", exc_info=True)
             if self._notify:
                 self.post_message(mtype=NotificationType.Plugin, title=f"【{self.plugin_name}】", text=self._notify_text(result))
             self._handle_retry_after_result(result, "签到失败（异常）")

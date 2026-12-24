@@ -37,10 +37,10 @@ from app.schemas.types import EventType
 
 
 class NodeSeekSignIn(_PluginBase):
-    plugin_name = "Nodeseek签到自用"
+    plugin_name = "Nodeseek签到"
     plugin_desc = "通过 Cookie 自动完成 NodeSeek 每日签到。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/nodeseeksignin.png"
-    plugin_version = "1.1.9"
+    plugin_version = "1.2.0"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "nodeseeksignin_"
@@ -94,13 +94,13 @@ class NodeSeekSignIn(_PluginBase):
                 self._retry_interval_minutes = max(1, int(15 if retry_interval in (None, "") else retry_interval))
 
             if self._onlyonce:
-                logger.info("Nodeseek签到自用：保存配置后执行一次")
+                logger.info("Nodeseek签到：保存配置后执行一次")
                 self._scheduler = BackgroundScheduler(timezone=settings.TZ)
                 self._scheduler.add_job(
                     func=self.run_by_onlyonce,
                     trigger="date",
                     run_date=datetime.now(tz=pytz.timezone(settings.TZ)) + timedelta(seconds=3),
-                    name="Nodeseek签到自用",
+                    name="Nodeseek签到",
                     kwargs={},
                 )
                 self._onlyonce = False
@@ -108,7 +108,7 @@ class NodeSeekSignIn(_PluginBase):
                 if self._scheduler.get_jobs():
                     self._scheduler.start()
         except Exception as e:
-            logger.error(f"Nodeseek签到自用初始化错误：{str(e)}", exc_info=True)
+            logger.error(f"Nodeseek签到初始化错误：{str(e)}", exc_info=True)
 
     def get_state(self) -> bool:
         return self._enabled and bool(self._cookie)
@@ -153,7 +153,7 @@ class NodeSeekSignIn(_PluginBase):
             return []
         return [{
             "id": "NodeSeekSignIn",
-            "name": "Nodeseek签到自用",
+            "name": "Nodeseek签到",
             "trigger": CronTrigger.from_crontab(self._cron),
             "func": self.run_by_cron,
             "kwargs": {},
@@ -756,7 +756,7 @@ class NodeSeekSignIn(_PluginBase):
             self._log_step(f"执行失败：{str(e)}")
             result.update({"signin_status": "失败", "result_label": "失败", "message": str(e), "finished": True})
             self._save_result(result)
-            logger.error(f"Nodeseek签到自用执行失败：{str(e)}", exc_info=True)
+            logger.error(f"Nodeseek签到执行失败：{str(e)}", exc_info=True)
             if self._notify:
                 self.post_message(mtype=NotificationType.Plugin, title=f"【{self.plugin_name}】", text=self._notify_text(result))
             self._handle_retry_after_result(result, "签到失败（异常）")
