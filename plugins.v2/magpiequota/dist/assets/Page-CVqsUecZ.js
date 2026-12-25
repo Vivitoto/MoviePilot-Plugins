@@ -8,36 +8,38 @@ const _hoisted_5 = { key: 0 };
 const _hoisted_6 = { key: 1 };
 const _hoisted_7 = { key: 2 };
 const _hoisted_8 = { class: "mq-header__actions" };
-const _hoisted_9 = { class: "mq-metrics" };
-const _hoisted_10 = ["title"];
-const _hoisted_11 = { class: "mq-metric__icon" };
-const _hoisted_12 = { class: "mq-metric mq-metric--info" };
+const _hoisted_9 = { class: "mq-topbar" };
+const _hoisted_10 = { key: 0 };
+const _hoisted_11 = { class: "mq-metrics" };
+const _hoisted_12 = ["title"];
 const _hoisted_13 = { class: "mq-metric__icon" };
-const _hoisted_14 = { class: "mq-metric mq-metric--primary" };
+const _hoisted_14 = { class: "mq-metric mq-metric--info" };
 const _hoisted_15 = { class: "mq-metric__icon" };
-const _hoisted_16 = { class: "mq-metric__icon" };
-const _hoisted_17 = { class: "mq-metric mq-metric--warm" };
+const _hoisted_16 = { class: "mq-metric mq-metric--primary" };
+const _hoisted_17 = { class: "mq-metric__icon" };
 const _hoisted_18 = { class: "mq-metric__icon" };
-const _hoisted_19 = {
-  key: 2,
+const _hoisted_19 = { class: "mq-metric mq-metric--warm" };
+const _hoisted_20 = { class: "mq-metric__icon" };
+const _hoisted_21 = {
+  key: 1,
   class: "mq-empty"
 };
-const _hoisted_20 = ["aria-expanded", "onClick"];
-const _hoisted_21 = { class: "mq-card__identity" };
-const _hoisted_22 = { class: "mq-card__chevron" };
-const _hoisted_23 = { class: "mq-card__meta" };
-const _hoisted_24 = { key: 0 };
-const _hoisted_25 = { class: "mq-windows" };
-const _hoisted_26 = { class: "mq-win__top" };
-const _hoisted_27 = { class: "mq-win__name" };
-const _hoisted_28 = { class: "mq-win__values" };
-const _hoisted_29 = ["aria-valuenow"];
-const _hoisted_30 = {
+const _hoisted_22 = ["aria-expanded", "onClick"];
+const _hoisted_23 = { class: "mq-card__identity" };
+const _hoisted_24 = { class: "mq-card__chevron" };
+const _hoisted_25 = { class: "mq-card__meta" };
+const _hoisted_26 = { key: 0 };
+const _hoisted_27 = { class: "mq-windows" };
+const _hoisted_28 = { class: "mq-win__top" };
+const _hoisted_29 = { class: "mq-win__name" };
+const _hoisted_30 = { class: "mq-win__values" };
+const _hoisted_31 = ["aria-valuenow"];
+const _hoisted_32 = {
   key: 0,
   class: "mq-win__foot"
 };
-const _hoisted_31 = { key: 0 };
-const _hoisted_32 = { key: 1 };
+const _hoisted_33 = { key: 0 };
+const _hoisted_34 = { key: 1 };
 
 // 宿主传入的实例标识与认证 API，插件分身同样可用。
 
@@ -202,7 +204,6 @@ return (_ctx, _cache) => {
   const _component_VIcon = __mf_19("VIcon");
   const _component_VChip = __mf_19("VChip");
   const _component_VBtn = __mf_19("VBtn");
-  const _component_VProgressLinear = __mf_19("VProgressLinear");
   const _component_VAlert = __mf_19("VAlert");
 
   return (__mf_17(), __mf_11("div", _hoisted_1, [
@@ -286,18 +287,14 @@ return (_ctx, _cache) => {
         })
       ])
     ]),
-    (loading.value)
-      ? (__mf_17(), __mf_9(_component_VProgressLinear, {
-          key: 0,
-          indeterminate: "",
-          height: "2",
-          color: "primary",
-          rounded: ""
-        }))
-      : __mf_10("", true),
+    __mf_12("div", _hoisted_9, [
+      (loading.value)
+        ? (__mf_17(), __mf_11("span", _hoisted_10))
+        : __mf_10("", true)
+    ]),
     (errorMessage.value)
       ? (__mf_17(), __mf_9(_component_VAlert, {
-          key: 1,
+          key: 0,
           type: "error",
           variant: "tonal",
           density: "compact",
@@ -309,12 +306,12 @@ return (_ctx, _cache) => {
           _: 1
         }))
       : __mf_10("", true),
-    __mf_12("section", _hoisted_9, [
+    __mf_12("section", _hoisted_11, [
       __mf_12("div", {
         class: __mf_4(["mq-metric", aggregate.value?.low ? 'mq-metric--error' : '']),
         title: aggregate.value ? `${aggregate.value.amount} / ${aggregate.value.limit}` : ''
       }, [
-        __mf_12("div", _hoisted_11, [
+        __mf_12("div", _hoisted_13, [
           __mf_14(_component_VIcon, {
             icon: "mdi-percent-outline",
             size: "17"
@@ -324,9 +321,9 @@ return (_ctx, _cache) => {
           _cache[6] || (_cache[6] = __mf_12("span", null, "总计剩余", -1)),
           __mf_12("strong", null, __mf_6(aggregate.value ? (aggregate.value.remaining_pct === null ? '—' : `${aggregate.value.remaining_pct}%`) : '—'), 1)
         ])
-      ], 10, _hoisted_10),
-      __mf_12("div", _hoisted_12, [
-        __mf_12("div", _hoisted_13, [
+      ], 10, _hoisted_12),
+      __mf_12("div", _hoisted_14, [
+        __mf_12("div", _hoisted_15, [
           __mf_14(_component_VIcon, {
             icon: "mdi-account-multiple-outline",
             size: "17"
@@ -337,8 +334,8 @@ return (_ctx, _cache) => {
           __mf_12("strong", null, __mf_6(summary.value.accountCount), 1)
         ])
       ]),
-      __mf_12("div", _hoisted_14, [
-        __mf_12("div", _hoisted_15, [
+      __mf_12("div", _hoisted_16, [
+        __mf_12("div", _hoisted_17, [
           __mf_14(_component_VIcon, {
             icon: "mdi-gauge",
             size: "17"
@@ -352,7 +349,7 @@ return (_ctx, _cache) => {
       __mf_12("div", {
         class: __mf_4(["mq-metric", summary.value.lowCount ? 'mq-metric--error' : 'mq-metric--success'])
       }, [
-        __mf_12("div", _hoisted_16, [
+        __mf_12("div", _hoisted_18, [
           __mf_14(_component_VIcon, {
             icon: summary.value.lowCount ? 'mdi-alert-circle-outline' : 'mdi-check-circle-outline',
             size: "17"
@@ -363,8 +360,8 @@ return (_ctx, _cache) => {
           __mf_12("strong", null, __mf_6(summary.value.lowCount), 1)
         ])
       ], 2),
-      __mf_12("div", _hoisted_17, [
-        __mf_12("div", _hoisted_18, [
+      __mf_12("div", _hoisted_19, [
+        __mf_12("div", _hoisted_20, [
           __mf_14(_component_VIcon, {
             icon: "mdi-battery-outline",
             size: "17"
@@ -377,7 +374,7 @@ return (_ctx, _cache) => {
       ])
     ]),
     (!accounts.value.length && !loading.value)
-      ? (__mf_17(), __mf_11("div", _hoisted_19, [
+      ? (__mf_17(), __mf_11("div", _hoisted_21, [
           __mf_14(_component_VIcon, {
             icon: "mdi-gauge-empty",
             size: "30"
@@ -396,8 +393,8 @@ return (_ctx, _cache) => {
           "aria-expanded": isExpanded(account.key),
           onClick: $event => (toggleAccount(account.key))
         }, [
-          __mf_12("div", _hoisted_21, [
-            __mf_12("span", _hoisted_22, [
+          __mf_12("div", _hoisted_23, [
+            __mf_12("span", _hoisted_24, [
               __mf_14(_component_VIcon, {
                 icon: isExpanded(account.key) ? 'mdi-chevron-up' : 'mdi-chevron-down',
                 size: "18"
@@ -467,26 +464,26 @@ return (_ctx, _cache) => {
                 }, 1024))
               : __mf_10("", true)
           ]),
-          __mf_12("div", _hoisted_23, [
+          __mf_12("div", _hoisted_25, [
             __mf_12("span", null, __mf_6(countWatched(account)) + " / " + __mf_6(account.windows.length) + " 个窗口监控中", 1),
             (accountLowest(account) !== null)
-              ? (__mf_17(), __mf_11("span", _hoisted_24, "最低剩余 " + __mf_6(accountLowest(account)) + "%", 1))
+              ? (__mf_17(), __mf_11("span", _hoisted_26, "最低剩余 " + __mf_6(accountLowest(account)) + "%", 1))
               : __mf_10("", true)
           ])
-        ], 8, _hoisted_20),
-        __mf_22(__mf_12("div", _hoisted_25, [
+        ], 8, _hoisted_22),
+        __mf_22(__mf_12("div", _hoisted_27, [
           (__mf_17(true), __mf_11(__mf_7, null, __mf_18(account.windows, (window) => {
             return (__mf_17(), __mf_11("div", {
               key: window.name,
               class: __mf_4(["mq-win", { 'is-low': window.low, 'is-warn': !window.low && (window.remaining ?? 100) <= 50 }])
             }, [
-              __mf_12("div", _hoisted_26, [
+              __mf_12("div", _hoisted_28, [
                 __mf_14(_component_VIcon, {
                   icon: window.low ? 'mdi-alert-circle-outline' : 'mdi-battery-outline',
                   size: "17",
                   color: window.low ? 'error' : undefined
                 }, null, 8, ["icon", "color"]),
-                __mf_12("span", _hoisted_27, __mf_6(window.name), 1),
+                __mf_12("span", _hoisted_29, __mf_6(window.name), 1),
                 (window.watched)
                   ? (__mf_17(), __mf_9(_component_VChip, {
                       key: 0,
@@ -511,7 +508,7 @@ return (_ctx, _cache) => {
                       _: 1
                     }))
                   : __mf_10("", true),
-                __mf_12("div", _hoisted_28, [
+                __mf_12("div", _hoisted_30, [
                   __mf_12("span", null, __mf_6(window.display || '—'), 1),
                   __mf_12("strong", null, __mf_6(window.remaining === null || window.remaining === undefined ? '—' : `${window.remaining}%`), 1)
                 ])
@@ -527,14 +524,14 @@ return (_ctx, _cache) => {
                   class: __mf_4(barClass(window)),
                   style: __mf_5({ width: `${Math.min(100, Math.max(0, window.remaining ?? 0))}%` })
                 }, null, 6)
-              ], 8, _hoisted_29),
+              ], 8, _hoisted_31),
               (window.resets_at || window.runs_out_at)
-                ? (__mf_17(), __mf_11("div", _hoisted_30, [
+                ? (__mf_17(), __mf_11("div", _hoisted_32, [
                     (window.resets_at)
-                      ? (__mf_17(), __mf_11("span", _hoisted_31, "重置 " + __mf_6(__mf_3(formatTime)(window.resets_at)), 1))
+                      ? (__mf_17(), __mf_11("span", _hoisted_33, "重置 " + __mf_6(__mf_3(formatTime)(window.resets_at)), 1))
                       : __mf_10("", true),
                     (window.runs_out_at)
-                      ? (__mf_17(), __mf_11("span", _hoisted_32, "预计用尽 " + __mf_6(__mf_3(formatTime)(window.runs_out_at)), 1))
+                      ? (__mf_17(), __mf_11("span", _hoisted_34, "预计用尽 " + __mf_6(__mf_3(formatTime)(window.runs_out_at)), 1))
                       : __mf_10("", true)
                   ]))
                 : __mf_10("", true)
@@ -550,6 +547,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-e4795dc9"]]);
+const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-93336d98"]]);
 
 export { Page as default };

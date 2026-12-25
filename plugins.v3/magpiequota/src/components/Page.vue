@@ -177,7 +177,7 @@ onBeforeUnmount(() => stopTicker())
       </div>
     </header>
 
-    <VProgressLinear v-if="loading" indeterminate height="2" color="primary" rounded />
+    <div class="mq-topbar"><span v-if="loading" /></div>
 
     <VAlert v-if="errorMessage" type="error" variant="tonal" density="compact" :icon="false">
       读取额度失败：{{ errorMessage }}
@@ -269,8 +269,8 @@ onBeforeUnmount(() => stopTicker())
   --mq-card: rgb(var(--v-theme-surface));
   --mq-card-2: rgba(var(--v-theme-on-surface), 0.035);
   --mq-pill: rgba(var(--v-theme-on-surface), 0.06);
-  --mq-line: rgba(var(--v-border-color), var(--v-border-opacity));
-  --mq-line-2: rgba(var(--v-border-color), 0.08);
+  --mq-line: rgba(var(--v-border-color), 0.45);
+  --mq-line-2: rgba(var(--v-border-color), 0.16);
   --mq-fg: rgb(var(--v-theme-on-surface));
   --mq-muted: rgba(var(--v-theme-on-surface), 0.62);
   --mq-radius-control: 8px;
@@ -335,6 +335,26 @@ onBeforeUnmount(() => stopTicker())
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.mq-topbar {
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mq-topbar > span {
+  display: block;
+  height: 100%;
+  width: 35%;
+  border-radius: inherit;
+  background: rgb(var(--mq-accent));
+  animation: mq-slide 0.9s ease-in-out infinite;
+}
+
+@keyframes mq-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(390%); }
 }
 
 .mq-metrics {
@@ -602,14 +622,20 @@ onBeforeUnmount(() => stopTicker())
 }
 
 .mq-page :deep(.v-field__input) {
-  min-height: 38px;
+  min-height: 44px;
+  padding-top: 10px !important;
+  padding-bottom: 8px !important;
+}
+
+.mq-page :deep(.v-field__input .v-chip) {
+  margin-top: 2px;
 }
 
 .mq-page :deep(.v-field__outline__start),
 .mq-page :deep(.v-field__outline__end),
 .mq-page :deep(.v-field__outline__notch::before),
 .mq-page :deep(.v-field__outline__notch::after) {
-  border-color: var(--mq-line);
+  border-color: var(--mq-line) !important;
 }
 
 .mq-page :deep(.v-field--focused .v-field__outline__start),
@@ -633,7 +659,7 @@ onBeforeUnmount(() => stopTicker())
 .v-theme--dark .mq-config {
   --mq-card-2: rgba(var(--v-theme-on-surface), 0.04);
   --mq-pill: rgba(var(--v-theme-on-surface), 0.07);
-  --mq-line-2: rgba(var(--v-border-color), 0.10);
+  --mq-line-2: rgba(var(--v-border-color), 0.16);
   --mq-accent: 167, 139, 250;
   --mq-green: 111, 217, 155;
   --mq-red: 242, 139, 130;
