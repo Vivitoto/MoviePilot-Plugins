@@ -38,11 +38,12 @@
     "name": "Magpie额度监控",
     "description": "查看 Magpie 网关的账号额度，低于设定阈值时通过 MoviePilot 通知。",
     "labels": "额度,网关,监控,通知",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/magpiequota.png",
     "author": "Vivitoto",
     "level": 1,
     "history": {
+      "v1.0.1": "修复详情页两侧留白、刷新时进度条跳动、测试连接读取旧配置的问题；补全 API Key 获取提示和可视化 cron，移除构建时被过滤掉的控件覆盖样式；告警改为按监控范围合计额度判断，新增「只提醒一次」开关，详情页加总计剩余指标；适配深色模式与移动端。",
       "v1.0.0": "首次发布：查看 Magpie 网关的账号额度，低于设定阈值时通过 MoviePilot 通知；详情页为 Vue 联邦界面，停留时按间隔刷新、关闭即停，账号默认折叠。适配 MP 深色模式与移动端，使用 Magpie 官方图标，API Key 存插件数据区不回传前端。"
     },
     "system_version": ">=3.0.0"

@@ -19,6 +19,7 @@ const refreshing = ref(false)
 let ticker
 
 const accounts = computed(() => snapshot.value.accounts || [])
+const aggregate = computed(() => snapshot.value.aggregate || null)
 const refreshSeconds = computed(() => Math.max(0, Number(snapshot.value.page_refresh_seconds) || 0))
 const errorMessage = computed(() => errorText(snapshot.value.error))
 const checkedAt = computed(() => formatTime(snapshot.value.checked_at))
@@ -89,7 +90,12 @@ async function load() {
     const data = await props.api.get(`plugin/${props.pluginId}/status`)
     snapshot.value = unwrapResponse(data) || { accounts: [], error: null }
   } catch (err) {
-    snapshot.value = { accounts: [], error: { type: '请求失败', status: err?.status || null } }
+    // 轮询失败时保留上一次成功读数，避免窗口整页清空后重建造成跳动
+    snapshot.value = {
+      ...(snapshot.value || {}),
+      accounts: snapshot.value?.accounts || [],
+      error: { type: '请求失败', status: err?.status || null },
+    }
   } finally {
     loading.value = false
   }
@@ -105,7 +111,11 @@ async function refresh() {
     if (result) snapshot.value = result
     emit('action')
   } catch (err) {
-    snapshot.value = { accounts: [], error: { type: '请求失败', status: err?.status || null } }
+    snapshot.value = {
+      ...(snapshot.value || {}),
+      accounts: snapshot.value?.accounts || [],
+      error: { type: '请求失败', status: err?.status || null },
+    }
   } finally {
     refreshing.value = false
   }
@@ -130,10 +140,10 @@ function stopTicker() {
   }
 }
 
-/** 额度窗口进度条颜色：低于阈值时用错误色。 */
-function barColor(item) {
-  if (item.low) return 'error'
-  return (item.remaining ?? 0) <= 50 ? 'warning' : 'primary'
+/** 额度窗口进度条样式：低于阈值时用错误色。 */
+function barClass(item) {
+  if (item.low) return 'is-low'
+  return (item.remaining ?? 0) <= 50 ? 'is-warn' : ''
 }
 
 onMounted(async () => {
@@ -153,7 +163,7 @@ onBeforeUnmount(() => stopTicker())
         <div>
           <div class="mq-eyebrow">MAGPIE QUOTA</div>
           <h1>Magpie额度监控</h1>
-          <p>{{ snapshot.gateway || '未配置网关' }}<span v-if="thresholdText"> · {{ thresholdText }}</span><span v-if="refreshSeconds"> · 每 {{ refreshSeconds }} 秒刷新</span> · 上次刷新 {{ checkedAt }}</p>
+          <p>{{ snapshot.gateway || '未配置网关' }}<span v-if="thresholdText"> · {{ thresholdText }}</span><span v-if="aggregate"> · 合计剩余 {{ aggregate.remaining_pct === null ? '—' : `${aggregate.remaining_pct}%` }}</span><span v-if="refreshSeconds"> · 每 {{ refreshSeconds }} 秒刷新</span> · 上次刷新 {{ checkedAt }}</p>
         </div>
       </div>
       <div class="mq-header__actions">
@@ -174,6 +184,10 @@ onBeforeUnmount(() => stopTicker())
     </VAlert>
 
     <section class="mq-metrics">
+      <div class="mq-metric" :class="aggregate?.low ? 'mq-metric--error' : ''" :title="aggregate ? `${aggregate.amount} / ${aggregate.limit}` : ''">
+        <div class="mq-metric__icon"><VIcon icon="mdi-percent-outline" size="17" /></div>
+        <div><span>总计剩余</span><strong>{{ aggregate ? (aggregate.remaining_pct === null ? '—' : `${aggregate.remaining_pct}%`) : '—' }}</strong></div>
+      </div>
       <div class="mq-metric mq-metric--info">
         <div class="mq-metric__icon"><VIcon icon="mdi-account-multiple-outline" size="17" /></div>
         <div><span>账号</span><strong>{{ summary.accountCount }}</strong></div>
@@ -226,13 +240,9 @@ onBeforeUnmount(() => stopTicker())
               <strong>{{ window.remaining === null || window.remaining === undefined ? '—' : `${window.remaining}%` }}</strong>
             </div>
           </div>
-          <VProgressLinear
-            :model-value="window.remaining ?? 0"
-            :color="barColor(window)"
-            height="6"
-            rounded
-            bg-color="surface-variant"
-          />
+          <div class="mq-bar" role="progressbar" :aria-valuenow="window.remaining ?? 0" aria-valuemin="0" aria-valuemax="100">
+            <span :class="barClass(window)" :style="{ width: `${Math.min(100, Math.max(0, window.remaining ?? 0))}%` }" />
+          </div>
           <div v-if="window.resets_at || window.runs_out_at" class="mq-win__foot">
             <span v-if="window.resets_at">重置 {{ formatTime(window.resets_at) }}</span>
             <span v-if="window.runs_out_at">预计用尽 {{ formatTime(window.runs_out_at) }}</span>
@@ -265,8 +275,7 @@ onBeforeUnmount(() => stopTicker())
   --mq-muted: rgba(var(--v-theme-on-surface), 0.62);
   --mq-radius-control: 8px;
   --mq-radius-surface: 12px;
-  max-width: 960px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -330,7 +339,7 @@ onBeforeUnmount(() => stopTicker())
 
 .mq-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -447,7 +456,6 @@ onBeforeUnmount(() => stopTicker())
 }
 
 .mq-card.is-expanded .mq-card__chevron {
-  transform: rotate(180deg);
   color: rgb(var(--mq-accent));
 }
 
@@ -489,10 +497,6 @@ onBeforeUnmount(() => stopTicker())
   background: var(--mq-red-soft);
 }
 
-.mq-win :deep(.v-progress-linear__determinate) { background: rgb(var(--mq-accent)) !important; }
-.mq-win.is-warn :deep(.v-progress-linear__determinate) { background: rgb(var(--mq-amber)) !important; }
-.mq-win.is-low :deep(.v-progress-linear__determinate) { background: rgb(var(--mq-red)) !important; }
-
 .mq-win__top {
   display: flex;
   flex-wrap: wrap;
@@ -518,12 +522,33 @@ onBeforeUnmount(() => stopTicker())
   font-size: 0.92rem;
 }
 
+.mq-bar {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--mq-line);
+}
+
+.mq-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--mq-accent));
+}
+
+.mq-bar > span.is-warn { background: rgb(var(--mq-amber)); }
+.mq-bar > span.is-low { background: rgb(var(--mq-red)); }
+
 .mq-win__foot {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
   color: var(--mq-muted);
   font-size: 0.72rem;
+}
+
+@media (max-width: 1100px) {
+  .mq-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {

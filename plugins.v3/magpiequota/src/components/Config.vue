@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, resolveComponent } from 'vue'
 import { errorText, unwrapResponse } from '../utils'
 
 const props = defineProps({
@@ -27,6 +27,7 @@ const DEFAULTS = {
   notify: true,
   notify_recover: false,
   notify_error: false,
+  notify_once: true,
   cooldown_minutes: 60,
   page_refresh_seconds: 15,
 }
@@ -45,6 +46,11 @@ const accountOptions = computed(() =>
 )
 const windowOptions = computed(() => probe.value.windows || [])
 const probeError = computed(() => errorText(probe.value.error))
+
+/** MP 宿主注册了 VCronField（可视化 cron 编辑器）；旧版宿主回退到普通输入框。 */
+const cronField = computed(() =>
+  resolveComponent('VCronField') !== 'VCronField' ? 'VCronField' : 'VTextField',
+)
 
 /** 后端只接受字符串列表，这里把逗号分隔的手工输入也整理成列表。 */
 function normalizeList(value) {
@@ -69,7 +75,10 @@ async function loadWindows() {
   if (probing.value) return
   probing.value = true
   try {
-    const data = await props.api.get(`plugin/${props.pluginId}/windows`)
+    const data = await props.api.post(`plugin/${props.pluginId}/windows`, {
+      base_url: String(config.value.base_url || '').trim(),
+      api_key: String(config.value.api_key || '').trim(),
+    })
     probe.value = unwrapResponse(data) || { accounts: [], windows: [], error: null }
   } catch (err) {
     probe.value = { accounts: [], windows: [], error: { type: '请求失败', status: err?.status || null } }
@@ -78,13 +87,16 @@ async function loadWindows() {
   }
 }
 
-/** 测试连接，后端只回传账号与窗口数量。 */
+/** 测试连接，直接使用当前表单里的配置，后端只回传账号与窗口数量。 */
 async function testConnection() {
   if (testing.value) return
   testing.value = true
   testResult.value = null
   try {
-    const data = unwrapResponse(await props.api.post(`plugin/${props.pluginId}/test`))
+    const data = unwrapResponse(await props.api.post(`plugin/${props.pluginId}/test`, {
+      base_url: String(config.value.base_url || '').trim(),
+      api_key: String(config.value.api_key || '').trim(),
+    }))
     testResult.value = data?.success
       ? { ok: true, message: `连接成功：${data.accounts} 个账号，${data.windows} 个窗口` }
       : { ok: false, message: `连接失败：${errorText(data?.error) || '未知错误'}` }
@@ -110,6 +122,7 @@ function saveConfig() {
     notify: Boolean(config.value.notify),
     notify_recover: Boolean(config.value.notify_recover),
     notify_error: Boolean(config.value.notify_error),
+    notify_once: Boolean(config.value.notify_once),
     cooldown_minutes: Math.max(0, Math.trunc(toNumber(config.value.cooldown_minutes, DEFAULTS.cooldown_minutes))),
     page_refresh_seconds: Math.max(0, Math.trunc(toNumber(config.value.page_refresh_seconds, DEFAULTS.page_refresh_seconds))),
   })
@@ -159,11 +172,11 @@ onMounted(() => {
             <VTextField v-model="config.api_key" label="API Key" type="password" autocomplete="new-password" density="compact" hide-details placeholder="留空表示不修改" variant="outlined" />
           </VCol>
           <VCol cols="12" md="6">
-            <VTextField v-model="config.cron" label="巡检 cron" placeholder="*/30 * * * *" density="compact" hide-details variant="outlined" />
+            <component :is="cronField" v-model="config.cron" label="巡检 cron" placeholder="*/30 * * * *" density="compact" hide-details variant="outlined" />
           </VCol>
         </VRow>
         <div class="mq-panel__hint">
-          网关地址不带 /v1，插件会请求 &lt;网关地址&gt;/v1/magpie/quotas。{{ config.api_key_set ? 'API Key 已保存，留空表示继续使用原令牌。' : '首次使用请填写 API Key。' }}
+          在 Magpie 管理页「网关 → 网关密钥」创建并复制密钥填入这里。{{ config.api_key_set ? '已经保存过密钥，留空表示继续使用原密钥。' : '留空将无法读取额度。' }}
         </div>
       </div>
     </section>
@@ -256,13 +269,14 @@ onMounted(() => {
             <VTextField v-model="config.threshold" label="阈值" type="number" density="compact" hide-details variant="outlined" />
           </VCol>
           <VCol cols="12" sm="6" md="3">
-            <VTextField v-model="config.cooldown_minutes" label="告警冷却（分钟）" type="number" density="compact" hide-details variant="outlined" />
+            <VTextField v-model="config.cooldown_minutes" label="重复提醒间隔（分钟）" type="number" density="compact" hide-details variant="outlined" />
           </VCol>
           <VCol cols="12" sm="6" md="3">
             <VTextField v-model="config.page_refresh_seconds" label="详情页刷新（秒，0 关闭）" type="number" density="compact" hide-details variant="outlined" />
           </VCol>
         </VRow>
         <div class="mq-switches">
+          <VSwitch v-model="config.notify_once" label="只提醒一次" color="primary" hide-details />
           <VSwitch v-model="config.notify" label="低额度时通知" color="primary" hide-details />
           <VSwitch v-model="config.notify_recover" label="额度恢复后通知" color="primary" hide-details />
           <VSwitch v-model="config.notify_error" label="接口异常时通知" color="primary" hide-details />
@@ -271,7 +285,7 @@ onMounted(() => {
     </section>
 
     <footer class="mq-actions">
-      <span class="mq-actions__hint">测试与探测使用已保存的配置；请先保存再测试</span>
+      <span class="mq-actions__hint">测试与探测使用当前表单里的网关地址和密钥，不会改动已保存配置</span>
       <div class="mq-actions__right">
         <VBtn size="small" variant="text" @click="() => emit('switch')">查看详情</VBtn>
         <VBtn size="small" variant="text" @click="() => emit('close')">关闭</VBtn>
@@ -303,8 +317,7 @@ onMounted(() => {
   --mq-muted: rgba(var(--v-theme-on-surface), 0.62);
   --mq-radius-control: 8px;
   --mq-radius-surface: 12px;
-  max-width: 960px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 18px;

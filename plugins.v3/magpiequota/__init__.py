@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from apscheduler.triggers.cron import CronTrigger
+from fastapi import Body
 
 from app.sdk.config import settings
 from app.sdk.events import eventmanager, Event
@@ -25,9 +26,11 @@ DEFAULT_CRON = "*/30 * * * *"
 DEFAULT_THRESHOLD = 20.0
 DEFAULT_COOLDOWN_MINUTES = 60
 DEFAULT_PAGE_REFRESH_SECONDS = 15
+DEFAULT_NOTIFY_ONCE = True
 REQUEST_TIMEOUT = 15
 ALERT_STATE_KEY = "alert_state"
 API_KEY_DATA_KEY = "api_key"
+ERROR_NOTIFY_KEY = "last_error_notified_at"
 COMMAND_ACTION = "magpie_quota"
 ACCOUNT_MODES = ("active", "all", "selected")
 THRESHOLD_MODES = ("percent", "absolute")
@@ -307,7 +310,7 @@ class MagpieQuota(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/magpiequota.png"
     # 插件版本
-    plugin_version = "1.0.0"
+    plugin_version = "1.0.1"
     # 插件作者
     plugin_author = "Vivitoto"
     # 作者主页
@@ -332,6 +335,7 @@ class MagpieQuota(_PluginBase):
     _notify: bool = True
     _notify_recover: bool = False
     _notify_error: bool = False
+    _notify_once: bool = DEFAULT_NOTIFY_ONCE
     _cooldown_minutes: int = DEFAULT_COOLDOWN_MINUTES
     _page_refresh_seconds: int = DEFAULT_PAGE_REFRESH_SECONDS
 
@@ -364,6 +368,7 @@ class MagpieQuota(_PluginBase):
         self._notify = bool(raw.get("notify", True))
         self._notify_recover = bool(raw.get("notify_recover", False))
         self._notify_error = bool(raw.get("notify_error", False))
+        self._notify_once = bool(raw.get("notify_once", DEFAULT_NOTIFY_ONCE))
         cooldown = _to_number(raw.get("cooldown_minutes"))
         self._cooldown_minutes = max(0, int(DEFAULT_COOLDOWN_MINUTES if cooldown is None else cooldown))
         refresh = _to_number(raw.get("page_refresh_seconds"))
@@ -393,6 +398,7 @@ class MagpieQuota(_PluginBase):
             "notify": self._notify,
             "notify_recover": self._notify_recover,
             "notify_error": self._notify_error,
+            "notify_once": self._notify_once,
             "cooldown_minutes": self._cooldown_minutes,
             "page_refresh_seconds": self._page_refresh_seconds,
         }
@@ -444,7 +450,7 @@ class MagpieQuota(_PluginBase):
         if not self._enabled or not self._cron:
             return []
         try:
-            trigger = CronTrigger.from_crontab(self._cron)
+            trigger = CronTrigger.from_crontab(self._cron, timezone=_now().tzinfo)
         except ValueError:
             logger.error(f"Magpie额度监控：cron 表达式无效，已跳过定时任务：{self._cron}")
             return []
@@ -471,7 +477,7 @@ class MagpieQuota(_PluginBase):
             {
                 "path": "/windows",
                 "endpoint": self.api_windows,
-                "methods": ["GET"],
+                "methods": ["POST"],
                 "auth": "bear",
                 "summary": "探测账号与窗口",
             },
@@ -498,18 +504,24 @@ class MagpieQuota(_PluginBase):
         text = self._base_url.split("://", 1)[-1]
         return text.strip("/") or DEFAULT_BASE_URL
 
-    def _fetch_payload(self) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    def _fetch_payload(
+        self,
+        base_url: Optional[str] = None,
+        api_key: Optional[str] = None,
+        log_error: bool = True,
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
         """
-        请求网关的额度接口。
+        请求网关的额度接口，可临时传入表单里的地址与密钥（不落盘）。
 
         直连网关，不走环境代理，避免本地/内网地址被 HTTP_PROXY 干扰。
         :return: (响应字典, None) 或 (None, {"type": 异常类名, "status": HTTP 状态或 None})
         """
-        url = f"{self._base_url}/v1/magpie/quotas"
+        url = f"{_normalize_base_url(base_url) if base_url else self._base_url}/v1/magpie/quotas"
         request = urllib.request.Request(url, method="GET")
         request.add_header("Accept", "application/json")
-        if self._api_key:
-            request.add_header("Authorization", f"Bearer {self._api_key}")
+        key = api_key or self._api_key
+        if key:
+            request.add_header("Authorization", f"Bearer {key}")
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         status: Optional[int] = None
         try:
@@ -517,18 +529,22 @@ class MagpieQuota(_PluginBase):
                 status = getattr(response, "status", 200)
                 raw = response.read()
         except urllib.error.HTTPError as err:
-            logger.error(f"Magpie额度监控：查询额度失败 HTTP {err.code}")
+            if log_error:
+                logger.error(f"Magpie额度监控：查询额度失败 HTTP {err.code}")
             return None, {"type": type(err).__name__, "status": err.code}
         except Exception as err:
-            logger.error(f"Magpie额度监控：查询额度失败 {type(err).__name__}")
+            if log_error:
+                logger.error(f"Magpie额度监控：查询额度失败 {type(err).__name__}")
             return None, {"type": type(err).__name__, "status": None}
         try:
             payload = json.loads(raw.decode("utf-8"))
         except Exception as err:
-            logger.error(f"Magpie额度监控：额度响应解析失败 {type(err).__name__} HTTP {status}")
+            if log_error:
+                logger.error(f"Magpie额度监控：额度响应解析失败 {type(err).__name__} HTTP {status}")
             return None, {"type": type(err).__name__, "status": status}
         if not isinstance(payload, dict):
-            logger.error(f"Magpie额度监控：额度响应结构异常 HTTP {status}")
+            if log_error:
+                logger.error(f"Magpie额度监控：额度响应结构异常 HTTP {status}")
             return None, {"type": "UnexpectedPayload", "status": status}
         return payload, None
 
@@ -540,16 +556,60 @@ class MagpieQuota(_PluginBase):
         watched_accounts = set(select_accounts(accounts, self._account_mode, self._selected_accounts))
         for account in accounts:
             account["watched"] = account["key"] in watched_accounts
-            watched_windows = {window["name"].lower() for window in select_windows(account, self._monitor_windows)}
+            watched_windows = {
+                window["name"].lower()
+                for window in select_windows(account, self._monitor_windows)
+            }
             for window in account["windows"]:
                 window["watched"] = window["name"].lower() in watched_windows
         return accounts
 
-    def _snapshot(self) -> Dict[str, Any]:
+    def _build_aggregate(self, accounts: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        把监控范围内所有账号的窗口汇总成一个总额度，按剩余金额/上限加权算总剩余比例。
+        """
+        amount_sum = 0.0
+        limit_sum = 0.0
+        window_count = 0
+        account_count = 0
+        for account in accounts:
+            if not account.get("watched"):
+                continue
+            account_count += 1
+            for window in account.get("windows") or []:
+                if not window.get("watched"):
+                    continue
+                amount = _to_number(window.get("amount"))
+                limit = _to_number(window.get("limit"))
+                remaining = _to_number(window.get("remaining"))
+                if amount is None and limit and remaining is not None:
+                    amount = limit * remaining / 100.0
+                if amount is None:
+                    continue
+                window_count += 1
+                amount_sum += max(0.0, amount)
+                if limit and limit > 0:
+                    limit_sum += limit
+        pct = max(0.0, amount_sum / limit_sum * 100.0) if limit_sum > 0 else None
+        low = _is_low(
+            {"amount": amount_sum, "remaining": pct},
+            self._threshold_mode,
+            self._threshold,
+        ) if (self._threshold_mode == "absolute" or pct is not None) else False
+        return {
+            "accounts": account_count,
+            "windows": window_count,
+            "amount": round(amount_sum, 2),
+            "limit": round(limit_sum, 2),
+            "remaining_pct": None if pct is None else round(pct, 2),
+            "low": low,
+        }
+
+    def _snapshot(self, log_error: bool = True) -> Dict[str, Any]:
         """
         组装详情页需要的脱敏快照，接口失败时带上错误摘要。
         """
-        payload, error = self._fetch_payload()
+        payload, error = self._fetch_payload(log_error=log_error)
         accounts = self._build_accounts(payload) if payload is not None else []
         return {
             "checked_at": _now().isoformat(timespec="seconds"),
@@ -559,22 +619,26 @@ class MagpieQuota(_PluginBase):
             "account_mode": self._account_mode,
             "monitor_windows": list(self._monitor_windows),
             "page_refresh_seconds": self._page_refresh_seconds,
+            "aggregate": self._build_aggregate(accounts),
             "accounts": accounts,
             "error": error,
         }
 
     def api_status(self) -> Dict[str, Any]:
         """
-        详情页轮询接口：返回脱敏后的实时额度快照，不触发通知。
+        详情页轮询接口：返回脱敏后的实时额度快照，不触发通知、不刷错误日志。
         """
-        return self._snapshot()
+        return self._snapshot(log_error=False)
 
-    def api_windows(self) -> Dict[str, Any]:
+    def api_windows(self, payload: dict = Body(default={})) -> Dict[str, Any]:
         """
-        配置页下拉数据：返回探测到的账号与窗口名称列表。
+        配置页下拉数据：按当前表单配置探测账号与窗口名称。
         """
-        payload, error = self._fetch_payload()
-        accounts = parse_quota_payload(payload, self._threshold_mode, self._threshold) if payload is not None else []
+        form = payload if isinstance(payload, dict) else {}
+        probe_url = _to_text(form.get("base_url")) or None
+        probe_key = _to_text(form.get("api_key")) or None
+        result, error = self._fetch_payload(probe_url, probe_key)
+        accounts = parse_quota_payload(result, self._threshold_mode, self._threshold) if result is not None else []
         window_names: List[str] = []
         for account in accounts:
             for window in account["windows"]:
@@ -595,14 +659,17 @@ class MagpieQuota(_PluginBase):
             "error": error,
         }
 
-    def api_test(self) -> Dict[str, Any]:
+    def api_test(self, payload: dict = Body(default={})) -> Dict[str, Any]:
         """
-        配置页连通性测试：只返回账号与窗口数量，失败只给错误类型与状态码。
+        配置页连通性测试：按当前表单配置连接，只返回账号与窗口数量。
         """
-        payload, error = self._fetch_payload()
-        if error or payload is None:
+        form = payload if isinstance(payload, dict) else {}
+        probe_url = _to_text(form.get("base_url")) or None
+        probe_key = _to_text(form.get("api_key")) or None
+        result, error = self._fetch_payload(probe_url, probe_key)
+        if error or result is None:
             return {"success": False, "accounts": 0, "windows": 0, "error": error}
-        accounts = parse_quota_payload(payload, self._threshold_mode, self._threshold)
+        accounts = parse_quota_payload(result, self._threshold_mode, self._threshold)
         return {
             "success": True,
             "accounts": len(accounts),
@@ -652,31 +719,36 @@ class MagpieQuota(_PluginBase):
         state = self.get_data(ALERT_STATE_KEY) or {}
         now = time.time()
         cooldown = max(0, self._cooldown_minutes) * 60
-        seen: List[str] = []
-        for account in summary["accounts"]:
-            if not account["watched"]:
-                continue
-            for window in account["windows"]:
-                if not window["watched"]:
-                    continue
-                state_key = f"{account['key']}:{window['name'].lower()}"
-                seen.append(state_key)
-                previous = state.get(state_key) or {}
-                if window["low"]:
-                    last_notified = float(previous.get("last_notified_at") or 0)
-                    if self._notify and (now - last_notified) >= cooldown:
-                        self._message_low(account, window)
-                        last_notified = now
-                        summary["notified"] += 1
-                    state[state_key] = {"last_notified_at": last_notified, "low": True}
-                elif previous.get("low"):
-                    if self._notify and self._notify_recover:
-                        self._message_recover(account, window)
-                        summary["recovered"] += 1
-                    state.pop(state_key, None)
-        # 已经不在监控范围内的窗口不再保留告警状态
-        for stale in [key for key in state if key not in seen]:
-            state.pop(stale, None)
+        # 按监控范围整体聚合判断：所有账号的总额度低于阈值才告警，一整个范围只发一条
+        state_key = "__aggregate__"
+        aggregate = summary["aggregate"]
+        previous = state.get(state_key) or {}
+        already_notified = bool(previous.get("notified", previous.get("last_notified_at")))
+        last_notified = float(previous.get("last_notified_at") or 0)
+        if aggregate["low"]:
+            should_notify = self._notify and (
+                not already_notified
+                if self._notify_once
+                else (now - last_notified) >= cooldown
+            )
+            if should_notify:
+                self._message_low_aggregate(aggregate)
+                last_notified = now
+                already_notified = True
+                summary["notified"] += 1
+            state[state_key] = {
+                "last_notified_at": last_notified,
+                "low": True,
+                "notified": already_notified,
+            }
+        elif previous.get("low"):
+            if self._notify and self._notify_recover:
+                self._message_recover_aggregate(aggregate)
+                summary["recovered"] += 1
+            state.pop(state_key, None)
+        # 旧版按窗口记录的状态已不再使用，清理掉
+        for key in [key for key in state if key != state_key]:
+            state.pop(key, None)
         self.save_data(ALERT_STATE_KEY, state)
         return summary
 
@@ -699,32 +771,38 @@ class MagpieQuota(_PluginBase):
         except Exception as err:
             logger.error(f"Magpie额度监控：通知发送失败 {type(err).__name__}")
 
-    def _message_low(self, account: Dict[str, Any], window: Dict[str, Any]):
+    def _aggregate_text(self, aggregate: Dict[str, Any]) -> str:
         """
-        发送低额度通知，文案不含凭据或 pin。
+        汇总额度的可读文本，不含账号名与凭据。
         """
-        parts = [self._remaining_text(window)]
-        if window.get("display"):
-            parts.append(window["display"])
-        deadline = describe_window_deadline(window)
-        if deadline:
-            parts.append(deadline)
-        text = (
-            f"{self.get_gateway_name()} · {account['display_name']} · 窗口「{window['name']}」，"
-            f"{'，'.join(parts)}"
-        )
-        logger.info(f"Magpie额度监控：{account['display_name']} 的窗口「{window['name']}」低于阈值")
-        self._send_message(f"额度偏低：{window['name']}", text)
+        pct = aggregate.get("remaining_pct")
+        remain = f"合计剩余 {pct:.1f}%" if pct is not None else "合计剩余未知"
+        amount = aggregate.get("amount")
+        limit = aggregate.get("limit")
+        if amount is not None and limit:
+            return f"{remain}，{amount} / {limit}"
+        return remain
 
-    def _message_recover(self, account: Dict[str, Any], window: Dict[str, Any]):
+    def _message_low_aggregate(self, aggregate: Dict[str, Any]):
         """
-        发送额度恢复通知。
+        发送监控范围合计低额度通知，一条消息覆盖所有账号。
         """
-        text = (
-            f"{self.get_gateway_name()} · {account['display_name']} · 窗口「{window['name']}」"
-            f"{self._remaining_text(window)}"
+        scope = {"all": "全部账号", "active": "当前账号", "selected": "指定账号"}.get(
+            self._account_mode, "监控范围"
         )
-        self._send_message(f"额度恢复：{window['name']}", text)
+        text = f"{self.get_gateway_name()} · {scope}（{aggregate['accounts']} 个账号）· {self._aggregate_text(aggregate)}"
+        logger.info(f"Magpie额度监控：{scope}合计低于阈值，{self._aggregate_text(aggregate)}")
+        self._send_message("额度偏低：总剩余", text)
+
+    def _message_recover_aggregate(self, aggregate: Dict[str, Any]):
+        """
+        发送监控范围合计额度恢复通知。
+        """
+        scope = {"all": "全部账号", "active": "当前账号", "selected": "指定账号"}.get(
+            self._account_mode, "监控范围"
+        )
+        text = f"{self.get_gateway_name()} · {scope}（{aggregate['accounts']} 个账号）· {self._aggregate_text(aggregate)}"
+        self._send_message("额度恢复：总剩余", text)
 
     def _message_failure(self, error: Dict[str, Any]):
         """
@@ -736,6 +814,17 @@ class MagpieQuota(_PluginBase):
             detail = f"{detail}（HTTP {status}）"
         if not (self._notify and self._notify_error):
             return
+        try:
+            last = float(self.get_data(ERROR_NOTIFY_KEY) or 0)
+        except (TypeError, ValueError):
+            last = 0
+        now = time.time()
+        if (now - last) < max(0, self._cooldown_minutes) * 60:
+            return
+        try:
+            self.save_data(ERROR_NOTIFY_KEY, now)
+        except Exception:
+            pass
         self._send_message("Magpie 额度查询失败", f"{self.get_gateway_name()} 查询额度失败：{detail}")
 
     def stop_service(self):
