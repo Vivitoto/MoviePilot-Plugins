@@ -30,3 +30,18 @@ export function errorText(error) {
   const status = error.status ? `（HTTP ${error.status}）` : ''
   return `${error.type || '未知错误'}${status}`
 }
+
+/** 格式化额度绝对值，兼顾大数字的紧凑展示。 */
+export function formatAmount(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
+  const number = Number(value)
+  if (number >= 1e6) return `${(number / 1e6).toFixed(1).replace(/\.0$/, '')}M`
+  if (number >= 1e4) return Math.round(number).toLocaleString('en-US')
+  return number.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '')
+}
+
+/** 格式化剩余百分比。 */
+export function formatPercent(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
+  return `${Number(value).toFixed(1).replace(/\.0$/, '')}%`
+}

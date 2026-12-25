@@ -1,4 +1,4 @@
-import { a as _export_sfc, b as __mf_2, c as __mf_8, e as errorText, d as __mf_19, f as __mf_16, g as __mf_17, h as __mf_11, i as __mf_12, j as __mf_14, k as __mf_21, l as __mf_13, m as __mf_9, n as __mf_6, o as __mf_10, p as __mf_20, u as unwrapResponse } from './_plugin-vue_export-helper-DRiMhiKm.js';
+import { a as _export_sfc, b as __mf_2, c as __mf_8, e as errorText, d as __mf_19, f as __mf_16, g as __mf_17, h as __mf_11, i as __mf_12, j as __mf_14, k as __mf_21, l as __mf_13, m as __mf_9, n as __mf_6, o as __mf_10, p as __mf_20, u as unwrapResponse } from './_plugin-vue_export-helper-DGHdLRHR.js';
 
 const _hoisted_1 = { class: "mq-config" };
 const _hoisted_2 = { class: "mq-header" };
@@ -553,6 +553,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-9d11f60f"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-f2ea2f4c"]]);
 
 export { Config as default };

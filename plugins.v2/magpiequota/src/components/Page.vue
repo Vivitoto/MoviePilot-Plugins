@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { errorText, formatTime, unwrapResponse } from '../utils'
+import { errorText, formatAmount, formatPercent, formatTime, unwrapResponse } from '../utils'
 
 // 宿主传入的实例标识与认证 API，插件分身同样可用。
 const props = defineProps({
@@ -27,9 +27,10 @@ const thresholdText = computed(() => {
   const threshold = snapshot.value.threshold || {}
   if (threshold.value === undefined || threshold.value === null) return ''
   return threshold.mode === 'absolute'
-    ? `阈值 amount ≤ ${threshold.value}`
+    ? `阈值剩余 ≤ ${threshold.value}`
     : `阈值剩余 ≤ ${threshold.value}%`
 })
+const totalGroups = computed(() => aggregate.value?.groups || [])
 
 /** 汇总当前快照的账号、监控窗口与最低剩余，供顶部概览展示。 */
 const summary = computed(() => {
@@ -146,6 +147,15 @@ function barClass(item) {
   return (item.remaining ?? 0) <= 50 ? 'is-warn' : ''
 }
 
+function balanceText(balance) {
+  if (!balance) return ''
+  if (balance.text) return balance.text
+  if (balance.amount !== null && balance.amount !== undefined) {
+    return `${balance.currency || ''}${formatAmount(balance.amount)}`
+  }
+  return ''
+}
+
 onMounted(async () => {
   await load()
   startTicker(refreshSeconds.value)
@@ -163,7 +173,7 @@ onBeforeUnmount(() => stopTicker())
         <div>
           <div class="mq-eyebrow">MAGPIE QUOTA</div>
           <h1>Magpie额度监控</h1>
-          <p>{{ snapshot.gateway || '未配置网关' }}<span v-if="thresholdText"> · {{ thresholdText }}</span><span v-if="aggregate"> · 合计剩余 {{ aggregate.remaining_pct === null ? '—' : `${aggregate.remaining_pct}%` }}</span><span v-if="refreshSeconds"> · 每 {{ refreshSeconds }} 秒刷新</span> · 上次刷新 {{ checkedAt }}</p>
+          <p>{{ snapshot.gateway || '未配置网关' }}<span v-if="thresholdText"> · {{ thresholdText }}</span><span v-if="refreshSeconds"> · 每 {{ refreshSeconds }} 秒刷新</span> · 上次刷新 {{ checkedAt }}</p>
         </div>
       </div>
       <div class="mq-header__actions">
@@ -184,10 +194,6 @@ onBeforeUnmount(() => stopTicker())
     </VAlert>
 
     <section class="mq-metrics">
-      <div class="mq-metric" :class="aggregate?.low ? 'mq-metric--error' : ''" :title="aggregate ? `${aggregate.amount} / ${aggregate.limit}` : ''">
-        <div class="mq-metric__icon"><VIcon icon="mdi-percent-outline" size="17" /></div>
-        <div><span>总计剩余</span><strong>{{ aggregate ? (aggregate.remaining_pct === null ? '—' : `${aggregate.remaining_pct}%`) : '—' }}</strong></div>
-      </div>
       <div class="mq-metric mq-metric--info">
         <div class="mq-metric__icon"><VIcon icon="mdi-account-multiple-outline" size="17" /></div>
         <div><span>账号</span><strong>{{ summary.accountCount }}</strong></div>
@@ -203,6 +209,18 @@ onBeforeUnmount(() => stopTicker())
       <div class="mq-metric mq-metric--warm">
         <div class="mq-metric__icon"><VIcon icon="mdi-battery-outline" size="17" /></div>
         <div><span>最低剩余</span><strong>{{ summary.lowest === null ? '—' : `${summary.lowest}%` }}</strong></div>
+      </div>
+    </section>
+
+    <section v-if="totalGroups.length" class="mq-card mq-totals">
+      <header v-if="totalGroups.length > 1">合计剩余</header>
+      <div v-for="group in totalGroups" :key="group.unit" class="mq-total-row">
+        <span class="mq-total-row__unit">{{ group.unit.slice(0, 12) }}</span>
+        <div class="mq-bar" role="progressbar" :aria-valuenow="group.pct ?? 0" aria-valuemin="0" aria-valuemax="100">
+          <span :class="group.low ? 'is-low' : (group.pct ?? 0) <= 50 ? 'is-warn' : ''" :style="{ width: `${Math.min(100, Math.max(0, group.pct ?? 0))}%` }" />
+        </div>
+        <span class="mq-total-row__amount">剩余 {{ formatAmount(group.remaining) }} / {{ formatAmount(group.limit) }}</span>
+        <strong>{{ formatPercent(group.pct) }}</strong>
       </div>
     </section>
 
@@ -229,6 +247,8 @@ onBeforeUnmount(() => stopTicker())
       </button>
 
       <div v-show="isExpanded(account.key)" class="mq-windows">
+        <div v-if="account.balance" class="mq-balance">余额 {{ balanceText(account.balance) }}</div>
+        <template v-if="account.windows.length">
         <div v-for="window in account.windows" :key="window.name" class="mq-win" :class="{ 'is-low': window.low, 'is-warn': !window.low && (window.remaining ?? 100) <= 50 }">
           <div class="mq-win__top">
             <VIcon :icon="window.low ? 'mdi-alert-circle-outline' : 'mdi-battery-outline'" size="17" :color="window.low ? 'error' : undefined" />
@@ -236,8 +256,9 @@ onBeforeUnmount(() => stopTicker())
             <VChip v-if="window.watched" size="x-small" variant="outlined">监控中</VChip>
             <VChip v-if="window.low" size="x-small" color="error">低于阈值</VChip>
             <div class="mq-win__values">
-              <span>{{ window.display || '—' }}</span>
-              <strong>{{ window.remaining === null || window.remaining === undefined ? '—' : `${window.remaining}%` }}</strong>
+              <span v-if="window.limit !== null && window.limit !== undefined">{{ formatAmount(window.remaining_amount) }} / {{ formatAmount(window.limit) }}<small v-if="window.unit"> {{ window.unit }}</small></span>
+              <span v-else>已用 {{ formatAmount(window.amount) }}</span>
+              <strong>{{ formatPercent(window.remaining) }}</strong>
             </div>
           </div>
           <div class="mq-bar" role="progressbar" :aria-valuenow="window.remaining ?? 0" aria-valuemin="0" aria-valuemax="100">
@@ -248,6 +269,7 @@ onBeforeUnmount(() => stopTicker())
             <span v-if="window.runs_out_at">预计用尽 {{ formatTime(window.runs_out_at) }}</span>
           </div>
         </div>
+        </template>
       </div>
     </section>
   </div>
@@ -359,7 +381,7 @@ onBeforeUnmount(() => stopTicker())
 
 .mq-metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -417,6 +439,51 @@ onBeforeUnmount(() => stopTicker())
   border: 1px dashed var(--mq-line);
   border-radius: var(--mq-radius-surface);
   background: var(--mq-card);
+}
+
+.mq-totals {
+  padding: 12px 14px;
+}
+
+.mq-totals > header {
+  margin-bottom: 8px;
+  color: var(--mq-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mq-total-row {
+  display: grid;
+  grid-template-columns: 72px minmax(80px, 1fr) auto 48px;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.mq-total-row__unit {
+  overflow: hidden;
+  color: var(--mq-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mq-total-row__amount {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.mq-total-row > strong {
+  font-size: 0.82rem;
+  text-align: end;
+}
+
+.mq-balance {
+  padding: 10px 12px 2px;
+  color: var(--mq-muted);
+  font-size: 0.82rem;
 }
 
 .mq-card {
@@ -542,6 +609,11 @@ onBeforeUnmount(() => stopTicker())
   font-size: 0.92rem;
 }
 
+.mq-win__values small {
+  color: var(--mq-muted);
+  font-size: 0.72rem;
+}
+
 .mq-bar {
   height: 6px;
   border-radius: 999px;
@@ -568,16 +640,26 @@ onBeforeUnmount(() => stopTicker())
 }
 
 @media (max-width: 1100px) {
-  .mq-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 900px) {
   .mq-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
   .mq-page { padding: 10px; }
-  .mq-win__values { margin-left: 0; width: 100%; justify-content: space-between; }
+  .mq-win__values { margin-left: 0; width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .mq-total-row {
+    grid-template-columns: auto minmax(60px, 1fr) auto;
+    grid-template-areas:
+      "unit bar pct"
+      "amount amount amount";
+    gap: 6px 8px;
+    min-height: 0;
+    padding: 6px 0;
+  }
+
+  .mq-total-row__unit { grid-area: unit; }
+  .mq-total-row .mq-bar { grid-area: bar; }
+  .mq-total-row > strong { grid-area: pct; text-align: end; }
+  .mq-total-row__amount { grid-area: amount; }
 }
 
 /* 与 Magpie 一致的控件：8px 圆角、细描边、浅底 */
@@ -739,72 +821,3 @@ onBeforeUnmount(() => stopTicker())
   }
 }
 </style>
-
-/* 与 Magpie 一致的控件：8px 圆角、细描边、浅底 */
-.mq-page :deep(.v-btn),
-.mq-page :deep(.v-chip),
-.mq-page :deep(.v-field) {
-  border-radius: var(--mq-radius-control) !important;
-}
-
-.mq-page :deep(.v-btn.bg-primary) {
-  background: rgb(var(--mq-accent)) !important;
-  color: #fff !important;
-}
-
-.mq-page :deep(.v-btn--variant-tonal) {
-  background: var(--mq-accent-soft) !important;
-  color: rgb(var(--mq-accent)) !important;
-}
-
-.mq-page :deep(.v-btn.mq-refresh-btn) {
-  background: rgb(var(--mq-accent)) !important;
-  color: #fff !important;
-}
-
-.mq-page :deep(.v-chip.bg-primary) {
-  background: var(--mq-accent-soft) !important;
-  color: rgb(var(--mq-accent)) !important;
-}
-
-.mq-page :deep(.v-chip.bg-error) {
-  background: var(--mq-red-soft) !important;
-  color: rgb(var(--mq-red)) !important;
-}
-
-.mq-page :deep(.v-field) {
-  background: var(--mq-card);
-  border-color: var(--mq-line);
-}
-
-.mq-page :deep(.v-field--hovered) {
-  background: var(--mq-card-2);
-}
-
-.mq-page :deep(.v-field__input) {
-  min-height: 38px;
-}
-
-.mq-page :deep(.v-field__outline__start),
-.mq-page :deep(.v-field__outline__end),
-.mq-page :deep(.v-field__outline__notch::before),
-.mq-page :deep(.v-field__outline__notch::after) {
-  border-color: var(--mq-line);
-}
-
-.mq-page :deep(.v-field--focused .v-field__outline__start),
-.mq-page :deep(.v-field--focused .v-field__outline__end),
-.mq-page :deep(.v-field--focused .v-field__outline__notch::before),
-.mq-page :deep(.v-field--focused .v-field__outline__notch::after) {
-  border-color: rgb(var(--mq-accent)) !important;
-}
-
-.mq-page :deep(.v-switch__track.bg-primary) {
-  background: rgb(var(--mq-accent)) !important;
-  opacity: 1 !important;
-}
-
-.mq-page :deep(.v-switch__thumb.bg-primary) {
-  background: #fff !important;
-  color: #fff !important;
-}

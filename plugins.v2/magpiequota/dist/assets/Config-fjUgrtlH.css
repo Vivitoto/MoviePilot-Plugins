@@ -1,5 +1,5 @@
 
-.mq-config[data-v-9d11f60f] {
+.mq-config[data-v-f2ea2f4c] {
     /* 浅色：对齐 Magpie 自身浅色主题 */
   --mq-accent: 79, 70, 229;
   --mq-green: 24, 154, 88;
@@ -29,19 +29,19 @@
   background: var(--mq-bg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
 }
-.mq-header[data-v-9d11f60f] {
+.mq-header[data-v-f2ea2f4c] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
 }
-.mq-header__identity[data-v-9d11f60f] {
+.mq-header__identity[data-v-f2ea2f4c] {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.mq-header__icon[data-v-9d11f60f] {
+.mq-header__icon[data-v-f2ea2f4c] {
   display: grid;
   place-items: center;
   width: 40px;
@@ -51,35 +51,35 @@
   color: rgb(var(--mq-accent));
   background: var(--mq-accent-soft);
 }
-.mq-eyebrow[data-v-9d11f60f] {
+.mq-eyebrow[data-v-f2ea2f4c] {
   color: rgb(var(--mq-accent));
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
-.mq-header h1[data-v-9d11f60f] {
+.mq-header h1[data-v-f2ea2f4c] {
   margin: 2px 0 3px;
   font-size: 1.22rem;
   font-weight: 600;
   line-height: 1.25;
 }
-.mq-header p[data-v-9d11f60f] {
+.mq-header p[data-v-f2ea2f4c] {
   margin: 0;
   color: var(--mq-muted);
   font-size: 0.8rem;
 }
-.mq-header__actions[data-v-9d11f60f] {
+.mq-header__actions[data-v-f2ea2f4c] {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.mq-panel[data-v-9d11f60f] {
+.mq-panel[data-v-f2ea2f4c] {
   overflow: hidden;
   border: 1px solid var(--mq-line);
   border-radius: var(--mq-radius-surface);
   background: var(--mq-card);
 }
-.mq-panel__head[data-v-9d11f60f] {
+.mq-panel__head[data-v-f2ea2f4c] {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -89,36 +89,36 @@
   border-bottom: 1px solid var(--mq-line-2);
   background: var(--mq-card-2);
 }
-.mq-panel__head[data-v-9d11f60f] .v-switch {
+.mq-panel__head[data-v-f2ea2f4c] .v-switch {
   margin: 0;
 }
-.mq-panel__kicker[data-v-9d11f60f] {
+.mq-panel__kicker[data-v-f2ea2f4c] {
   color: rgb(var(--mq-accent));
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
-.mq-panel__head h2[data-v-9d11f60f] {
+.mq-panel__head h2[data-v-f2ea2f4c] {
   margin: 2px 0 0;
   font-size: 0.95rem;
   font-weight: 600;
 }
-.mq-panel__body[data-v-9d11f60f] {
+.mq-panel__body[data-v-f2ea2f4c] {
   padding: 18px;
 }
-.mq-panel[data-v-9d11f60f] .v-row {
+.mq-panel[data-v-f2ea2f4c] .v-row {
   margin: -10px;
 }
-.mq-panel[data-v-9d11f60f] .v-col {
+.mq-panel[data-v-f2ea2f4c] .v-col {
   padding: 10px;
 }
-.mq-panel__hint[data-v-9d11f60f] {
+.mq-panel__hint[data-v-f2ea2f4c] {
   margin-top: 14px;
   color: var(--mq-muted);
   font-size: 0.76rem;
   line-height: 1.6;
 }
-.mq-panel__hint--row[data-v-9d11f60f] {
+.mq-panel__hint--row[data-v-f2ea2f4c] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -126,10 +126,10 @@
   padding-top: 14px;
   border-top: 1px solid var(--mq-line-2);
 }
-.mq-panel__error[data-v-9d11f60f] {
+.mq-panel__error[data-v-f2ea2f4c] {
   color: var(--mq-red);
 }
-.mq-switches[data-v-9d11f60f] {
+.mq-switches[data-v-f2ea2f4c] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
@@ -138,7 +138,7 @@
   padding-top: 14px;
   border-top: 1px solid var(--mq-line-2);
 }
-.mq-actions[data-v-9d11f60f] {
+.mq-actions[data-v-f2ea2f4c] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -149,11 +149,11 @@
   border-radius: var(--mq-radius-surface);
   background: var(--mq-card);
 }
-.mq-actions__hint[data-v-9d11f60f] {
+.mq-actions__hint[data-v-f2ea2f4c] {
   color: var(--mq-muted);
   font-size: 0.75rem;
 }
-.mq-actions__right[data-v-9d11f60f] {
+.mq-actions__right[data-v-f2ea2f4c] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -161,78 +161,78 @@
   margin-left: auto;
 }
 @media (max-width: 600px) {
-.mq-config[data-v-9d11f60f] { padding: 10px;
+.mq-config[data-v-f2ea2f4c] { padding: 10px;
 }
-.mq-panel__body[data-v-9d11f60f] { padding: 14px;
+.mq-panel__body[data-v-f2ea2f4c] { padding: 14px;
 }
-.mq-actions__right[data-v-9d11f60f] { margin-left: 0; width: 100%; justify-content: flex-end;
+.mq-actions__right[data-v-f2ea2f4c] { margin-left: 0; width: 100%; justify-content: flex-end;
 }
 }
 
 /* 与 Magpie 一致的控件：8px 圆角、细描边、浅底 */
-.mq-config[data-v-9d11f60f] .v-btn,
-.mq-config[data-v-9d11f60f] .v-chip,
-.mq-config[data-v-9d11f60f] .v-field {
+.mq-config[data-v-f2ea2f4c] .v-btn,
+.mq-config[data-v-f2ea2f4c] .v-chip,
+.mq-config[data-v-f2ea2f4c] .v-field {
   border-radius: var(--mq-radius-control) !important;
 }
-.mq-config[data-v-9d11f60f] .v-btn.bg-primary {
+.mq-config[data-v-f2ea2f4c] .v-btn.bg-primary {
   background: rgb(var(--mq-accent)) !important;
   color: #fff !important;
 }
-.mq-config[data-v-9d11f60f] .v-btn--variant-tonal {
+.mq-config[data-v-f2ea2f4c] .v-btn--variant-tonal {
   background: var(--mq-accent-soft) !important;
   color: rgb(var(--mq-accent)) !important;
 }
-.mq-config[data-v-9d11f60f] .v-btn.mq-refresh-btn {
+.mq-config[data-v-f2ea2f4c] .v-btn.mq-refresh-btn {
   background: rgb(var(--mq-accent)) !important;
   color: #fff !important;
 }
-.mq-config[data-v-9d11f60f] .v-chip.bg-primary {
+.mq-config[data-v-f2ea2f4c] .v-chip.bg-primary {
   background: var(--mq-accent-soft) !important;
   color: rgb(var(--mq-accent)) !important;
 }
-.mq-config[data-v-9d11f60f] .v-chip.bg-error {
+.mq-config[data-v-f2ea2f4c] .v-chip.bg-error {
   background: var(--mq-red-soft) !important;
   color: rgb(var(--mq-red)) !important;
 }
-.mq-config[data-v-9d11f60f] .v-field {
+.mq-config[data-v-f2ea2f4c] .v-field {
   background: var(--mq-card);
   border-color: var(--mq-line);
 }
-.mq-config[data-v-9d11f60f] .v-field--hovered {
+.mq-config[data-v-f2ea2f4c] .v-field--hovered {
   background: var(--mq-card-2);
 }
-.mq-config[data-v-9d11f60f] .v-field__input {
+.mq-config[data-v-f2ea2f4c] .v-field__input {
   min-height: 44px;
   padding-top: 10px !important;
   padding-bottom: 8px !important;
 }
-.mq-config[data-v-9d11f60f] .v-field__input .v-chip {
+.mq-config[data-v-f2ea2f4c] .v-field__input .v-chip {
   margin-top: 2px;
 }
-.mq-config[data-v-9d11f60f] .v-field__outline__start,
-.mq-config[data-v-9d11f60f] .v-field__outline__end,
-.mq-config[data-v-9d11f60f] .v-field__outline__notch::before,
-.mq-config[data-v-9d11f60f] .v-field__outline__notch::after {
+.mq-config[data-v-f2ea2f4c] .v-field__outline__start,
+.mq-config[data-v-f2ea2f4c] .v-field__outline__end,
+.mq-config[data-v-f2ea2f4c] .v-field__outline__notch::before,
+.mq-config[data-v-f2ea2f4c] .v-field__outline__notch::after {
   border-color: var(--mq-line) !important;
 }
-.mq-config[data-v-9d11f60f] .v-field--focused .v-field__outline__start,
-.mq-config[data-v-9d11f60f] .v-field--focused .v-field__outline__end,
-.mq-config[data-v-9d11f60f] .v-field--focused .v-field__outline__notch::before,
-.mq-config[data-v-9d11f60f] .v-field--focused .v-field__outline__notch::after {
+.mq-config[data-v-f2ea2f4c] .v-field--focused .v-field__outline__start,
+.mq-config[data-v-f2ea2f4c] .v-field--focused .v-field__outline__end,
+.mq-config[data-v-f2ea2f4c] .v-field--focused .v-field__outline__notch::before,
+.mq-config[data-v-f2ea2f4c] .v-field--focused .v-field__outline__notch::after {
   border-color: rgb(var(--mq-accent)) !important;
 }
-.mq-config[data-v-9d11f60f] .v-switch__track.bg-primary {
+.mq-config[data-v-f2ea2f4c] .v-switch__track.bg-primary {
   background: rgb(var(--mq-accent)) !important;
   opacity: 1 !important;
 }
-.mq-config[data-v-9d11f60f] .v-switch__thumb.bg-primary {
+.mq-config[data-v-f2ea2f4c] .v-switch__thumb.bg-primary {
   background: #fff !important;
   color: #fff !important;
 }
 /* MP 深色模式：基础表面已由 Vuetify 变量自动适配，这里提亮强调色 */
-.v-theme--dark .mq-page[data-v-9d11f60f],
-.v-theme--dark .mq-config[data-v-9d11f60f] {
+.v-theme--dark .mq-page[data-v-f2ea2f4c],
+.v-theme--dark .mq-config[data-v-f2ea2f4c] {
   --mq-card-2: rgba(var(--v-theme-on-surface), 0.04);
   --mq-pill: rgba(var(--v-theme-on-surface), 0.07);
   --mq-line-2: rgba(var(--v-border-color), 0.16);
@@ -247,60 +247,60 @@
 }
 /* 移动端：按钮靠右成行、指标卡紧凑、输入框 16px 防 iOS 聚焦缩放 */
 @media (max-width: 600px) {
-.mq-page[data-v-9d11f60f],
-  .mq-config[data-v-9d11f60f] {
+.mq-page[data-v-f2ea2f4c],
+  .mq-config[data-v-f2ea2f4c] {
     padding: 10px;
     gap: 14px;
 }
-.mq-header__actions[data-v-9d11f60f] {
+.mq-header__actions[data-v-f2ea2f4c] {
     width: 100%;
     justify-content: flex-end;
 }
-.mq-header h1[data-v-9d11f60f] {
+.mq-header h1[data-v-f2ea2f4c] {
     font-size: 1.1rem;
 }
-.mq-metrics[data-v-9d11f60f] {
+.mq-metrics[data-v-f2ea2f4c] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
 }
-.mq-metric[data-v-9d11f60f] {
+.mq-metric[data-v-f2ea2f4c] {
     padding: 10px;
     gap: 8px;
 }
-.mq-metric__icon[data-v-9d11f60f] {
+.mq-metric__icon[data-v-f2ea2f4c] {
     width: 30px;
     height: 30px;
     flex: 0 0 30px;
 }
-.mq-metric strong[data-v-9d11f60f] {
+.mq-metric strong[data-v-f2ea2f4c] {
     font-size: 0.96rem;
 }
-.mq-card__toggle[data-v-9d11f60f] {
+.mq-card__toggle[data-v-f2ea2f4c] {
     padding: 10px 12px;
 }
-.mq-win[data-v-9d11f60f] {
+.mq-win[data-v-f2ea2f4c] {
     margin: 8px;
     padding: 10px;
 }
-.mq-panel__head[data-v-9d11f60f] {
+.mq-panel__head[data-v-f2ea2f4c] {
     padding: 10px 14px;
 }
-.mq-panel__body[data-v-9d11f60f] {
+.mq-panel__body[data-v-f2ea2f4c] {
     padding: 14px;
 }
-.mq-switches[data-v-9d11f60f] {
+.mq-switches[data-v-f2ea2f4c] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.mq-actions[data-v-9d11f60f] {
+.mq-actions[data-v-f2ea2f4c] {
     padding: 10px 14px;
 }
-.mq-actions__right[data-v-9d11f60f] {
+.mq-actions__right[data-v-f2ea2f4c] {
     margin-left: 0;
     width: 100%;
     justify-content: flex-end;
 }
-.mq-page[data-v-9d11f60f] .v-field__input,
-  .mq-config[data-v-9d11f60f] .v-field__input {
+.mq-page[data-v-f2ea2f4c] .v-field__input,
+  .mq-config[data-v-f2ea2f4c] .v-field__input {
     font-size: 16px;
 }
 }

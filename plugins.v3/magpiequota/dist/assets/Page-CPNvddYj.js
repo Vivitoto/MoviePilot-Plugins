@@ -1,4 +1,4 @@
-import { a as _export_sfc, b as __mf_2, c as __mf_8, e as errorText, q as formatTime, f as __mf_16, r as __mf_15, d as __mf_19, g as __mf_17, h as __mf_11, i as __mf_12, j as __mf_14, l as __mf_13, n as __mf_6, o as __mf_10, m as __mf_9, k as __mf_21, s as __mf_4, t as __mf_7, v as __mf_18, w as __mf_22, x as __mf_5, y as __mf_3, z as __mf_1, u as unwrapResponse } from './_plugin-vue_export-helper-DRiMhiKm.js';
+import { a as _export_sfc, b as __mf_2, c as __mf_8, e as errorText, q as formatTime, f as __mf_16, r as __mf_15, d as __mf_19, g as __mf_17, h as __mf_11, i as __mf_12, j as __mf_14, l as __mf_13, n as __mf_6, o as __mf_10, m as __mf_9, k as __mf_21, s as __mf_4, t as __mf_7, v as __mf_18, w as __mf_5, x as __mf_3, y as formatAmount, z as formatPercent, A as __mf_22, B as __mf_1, u as unwrapResponse } from './_plugin-vue_export-helper-DGHdLRHR.js';
 
 const _hoisted_1 = { class: "mq-page" };
 const _hoisted_2 = { class: "mq-header" };
@@ -6,40 +6,52 @@ const _hoisted_3 = { class: "mq-header__identity" };
 const _hoisted_4 = { class: "mq-header__icon" };
 const _hoisted_5 = { key: 0 };
 const _hoisted_6 = { key: 1 };
-const _hoisted_7 = { key: 2 };
-const _hoisted_8 = { class: "mq-header__actions" };
-const _hoisted_9 = { class: "mq-topbar" };
-const _hoisted_10 = { key: 0 };
-const _hoisted_11 = { class: "mq-metrics" };
-const _hoisted_12 = ["title"];
-const _hoisted_13 = { class: "mq-metric__icon" };
-const _hoisted_14 = { class: "mq-metric mq-metric--info" };
+const _hoisted_7 = { class: "mq-header__actions" };
+const _hoisted_8 = { class: "mq-topbar" };
+const _hoisted_9 = { key: 0 };
+const _hoisted_10 = { class: "mq-metrics" };
+const _hoisted_11 = { class: "mq-metric mq-metric--info" };
+const _hoisted_12 = { class: "mq-metric__icon" };
+const _hoisted_13 = { class: "mq-metric mq-metric--primary" };
+const _hoisted_14 = { class: "mq-metric__icon" };
 const _hoisted_15 = { class: "mq-metric__icon" };
-const _hoisted_16 = { class: "mq-metric mq-metric--primary" };
+const _hoisted_16 = { class: "mq-metric mq-metric--warm" };
 const _hoisted_17 = { class: "mq-metric__icon" };
-const _hoisted_18 = { class: "mq-metric__icon" };
-const _hoisted_19 = { class: "mq-metric mq-metric--warm" };
-const _hoisted_20 = { class: "mq-metric__icon" };
-const _hoisted_21 = {
+const _hoisted_18 = {
   key: 1,
+  class: "mq-card mq-totals"
+};
+const _hoisted_19 = { key: 0 };
+const _hoisted_20 = { class: "mq-total-row__unit" };
+const _hoisted_21 = ["aria-valuenow"];
+const _hoisted_22 = { class: "mq-total-row__amount" };
+const _hoisted_23 = {
+  key: 2,
   class: "mq-empty"
 };
-const _hoisted_22 = ["aria-expanded", "onClick"];
-const _hoisted_23 = { class: "mq-card__identity" };
-const _hoisted_24 = { class: "mq-card__chevron" };
-const _hoisted_25 = { class: "mq-card__meta" };
-const _hoisted_26 = { key: 0 };
-const _hoisted_27 = { class: "mq-windows" };
-const _hoisted_28 = { class: "mq-win__top" };
-const _hoisted_29 = { class: "mq-win__name" };
-const _hoisted_30 = { class: "mq-win__values" };
-const _hoisted_31 = ["aria-valuenow"];
-const _hoisted_32 = {
+const _hoisted_24 = ["aria-expanded", "onClick"];
+const _hoisted_25 = { class: "mq-card__identity" };
+const _hoisted_26 = { class: "mq-card__chevron" };
+const _hoisted_27 = { class: "mq-card__meta" };
+const _hoisted_28 = { key: 0 };
+const _hoisted_29 = { class: "mq-windows" };
+const _hoisted_30 = {
+  key: 0,
+  class: "mq-balance"
+};
+const _hoisted_31 = { class: "mq-win__top" };
+const _hoisted_32 = { class: "mq-win__name" };
+const _hoisted_33 = { class: "mq-win__values" };
+const _hoisted_34 = { key: 0 };
+const _hoisted_35 = { key: 0 };
+const _hoisted_36 = { key: 1 };
+const _hoisted_37 = ["aria-valuenow"];
+const _hoisted_38 = {
   key: 0,
   class: "mq-win__foot"
 };
-const _hoisted_33 = { key: 0 };
-const _hoisted_34 = { key: 1 };
+const _hoisted_39 = { key: 0 };
+const _hoisted_40 = { key: 1 };
 
 // 宿主传入的实例标识与认证 API，插件分身同样可用。
 
@@ -73,9 +85,10 @@ const thresholdText = __mf_8(() => {
   const threshold = snapshot.value.threshold || {};
   if (threshold.value === undefined || threshold.value === null) return ''
   return threshold.mode === 'absolute'
-    ? `阈值 amount ≤ ${threshold.value}`
+    ? `阈值剩余 ≤ ${threshold.value}`
     : `阈值剩余 ≤ ${threshold.value}%`
 });
+const totalGroups = __mf_8(() => aggregate.value?.groups || []);
 
 /** 汇总当前快照的账号、监控窗口与最低剩余，供顶部概览展示。 */
 const summary = __mf_8(() => {
@@ -192,6 +205,15 @@ function barClass(item) {
   return (item.remaining ?? 0) <= 50 ? 'is-warn' : ''
 }
 
+function balanceText(balance) {
+  if (!balance) return ''
+  if (balance.text) return balance.text
+  if (balance.amount !== null && balance.amount !== undefined) {
+    return `${balance.currency || ''}${formatAmount(balance.amount)}`
+  }
+  return ''
+}
+
 __mf_16(async () => {
   await load();
   startTicker(refreshSeconds.value);
@@ -223,17 +245,14 @@ return (_ctx, _cache) => {
             (thresholdText.value)
               ? (__mf_17(), __mf_11("span", _hoisted_5, " · " + __mf_6(thresholdText.value), 1))
               : __mf_10("", true),
-            (aggregate.value)
-              ? (__mf_17(), __mf_11("span", _hoisted_6, " · 合计剩余 " + __mf_6(aggregate.value.remaining_pct === null ? '—' : `${aggregate.value.remaining_pct}%`), 1))
-              : __mf_10("", true),
             (refreshSeconds.value)
-              ? (__mf_17(), __mf_11("span", _hoisted_7, " · 每 " + __mf_6(refreshSeconds.value) + " 秒刷新", 1))
+              ? (__mf_17(), __mf_11("span", _hoisted_6, " · 每 " + __mf_6(refreshSeconds.value) + " 秒刷新", 1))
               : __mf_10("", true),
             __mf_13(" · 上次刷新 " + __mf_6(checkedAt.value), 1)
           ])
         ])
       ]),
-      __mf_12("div", _hoisted_8, [
+      __mf_12("div", _hoisted_7, [
         (summary.value.lowCount)
           ? (__mf_17(), __mf_9(_component_VChip, {
               key: 0,
@@ -287,9 +306,9 @@ return (_ctx, _cache) => {
         })
       ])
     ]),
-    __mf_12("div", _hoisted_9, [
+    __mf_12("div", _hoisted_8, [
       (loading.value)
-        ? (__mf_17(), __mf_11("span", _hoisted_10))
+        ? (__mf_17(), __mf_11("span", _hoisted_9))
         : __mf_10("", true)
     ]),
     (errorMessage.value)
@@ -306,80 +325,94 @@ return (_ctx, _cache) => {
           _: 1
         }))
       : __mf_10("", true),
-    __mf_12("section", _hoisted_11, [
-      __mf_12("div", {
-        class: __mf_4(["mq-metric", aggregate.value?.low ? 'mq-metric--error' : '']),
-        title: aggregate.value ? `${aggregate.value.amount} / ${aggregate.value.limit}` : ''
-      }, [
-        __mf_12("div", _hoisted_13, [
-          __mf_14(_component_VIcon, {
-            icon: "mdi-percent-outline",
-            size: "17"
-          })
-        ]),
-        __mf_12("div", null, [
-          _cache[6] || (_cache[6] = __mf_12("span", null, "总计剩余", -1)),
-          __mf_12("strong", null, __mf_6(aggregate.value ? (aggregate.value.remaining_pct === null ? '—' : `${aggregate.value.remaining_pct}%`) : '—'), 1)
-        ])
-      ], 10, _hoisted_12),
-      __mf_12("div", _hoisted_14, [
-        __mf_12("div", _hoisted_15, [
+    __mf_12("section", _hoisted_10, [
+      __mf_12("div", _hoisted_11, [
+        __mf_12("div", _hoisted_12, [
           __mf_14(_component_VIcon, {
             icon: "mdi-account-multiple-outline",
             size: "17"
           })
         ]),
         __mf_12("div", null, [
-          _cache[7] || (_cache[7] = __mf_12("span", null, "账号", -1)),
+          _cache[6] || (_cache[6] = __mf_12("span", null, "账号", -1)),
           __mf_12("strong", null, __mf_6(summary.value.accountCount), 1)
         ])
       ]),
-      __mf_12("div", _hoisted_16, [
-        __mf_12("div", _hoisted_17, [
+      __mf_12("div", _hoisted_13, [
+        __mf_12("div", _hoisted_14, [
           __mf_14(_component_VIcon, {
             icon: "mdi-gauge",
             size: "17"
           })
         ]),
         __mf_12("div", null, [
-          _cache[8] || (_cache[8] = __mf_12("span", null, "监控窗口", -1)),
+          _cache[7] || (_cache[7] = __mf_12("span", null, "监控窗口", -1)),
           __mf_12("strong", null, __mf_6(summary.value.watchedCount), 1)
         ])
       ]),
       __mf_12("div", {
         class: __mf_4(["mq-metric", summary.value.lowCount ? 'mq-metric--error' : 'mq-metric--success'])
       }, [
-        __mf_12("div", _hoisted_18, [
+        __mf_12("div", _hoisted_15, [
           __mf_14(_component_VIcon, {
             icon: summary.value.lowCount ? 'mdi-alert-circle-outline' : 'mdi-check-circle-outline',
             size: "17"
           }, null, 8, ["icon"])
         ]),
         __mf_12("div", null, [
-          _cache[9] || (_cache[9] = __mf_12("span", null, "低于阈值", -1)),
+          _cache[8] || (_cache[8] = __mf_12("span", null, "低于阈值", -1)),
           __mf_12("strong", null, __mf_6(summary.value.lowCount), 1)
         ])
       ], 2),
-      __mf_12("div", _hoisted_19, [
-        __mf_12("div", _hoisted_20, [
+      __mf_12("div", _hoisted_16, [
+        __mf_12("div", _hoisted_17, [
           __mf_14(_component_VIcon, {
             icon: "mdi-battery-outline",
             size: "17"
           })
         ]),
         __mf_12("div", null, [
-          _cache[10] || (_cache[10] = __mf_12("span", null, "最低剩余", -1)),
+          _cache[9] || (_cache[9] = __mf_12("span", null, "最低剩余", -1)),
           __mf_12("strong", null, __mf_6(summary.value.lowest === null ? '—' : `${summary.value.lowest}%`), 1)
         ])
       ])
     ]),
+    (totalGroups.value.length)
+      ? (__mf_17(), __mf_11("section", _hoisted_18, [
+          (totalGroups.value.length > 1)
+            ? (__mf_17(), __mf_11("header", _hoisted_19, "合计剩余"))
+            : __mf_10("", true),
+          (__mf_17(true), __mf_11(__mf_7, null, __mf_18(totalGroups.value, (group) => {
+            return (__mf_17(), __mf_11("div", {
+              key: group.unit,
+              class: "mq-total-row"
+            }, [
+              __mf_12("span", _hoisted_20, __mf_6(group.unit.slice(0, 12)), 1),
+              __mf_12("div", {
+                class: "mq-bar",
+                role: "progressbar",
+                "aria-valuenow": group.pct ?? 0,
+                "aria-valuemin": "0",
+                "aria-valuemax": "100"
+              }, [
+                __mf_12("span", {
+                  class: __mf_4(group.low ? 'is-low' : (group.pct ?? 0) <= 50 ? 'is-warn' : ''),
+                  style: __mf_5({ width: `${Math.min(100, Math.max(0, group.pct ?? 0))}%` })
+                }, null, 6)
+              ], 8, _hoisted_21),
+              __mf_12("span", _hoisted_22, "剩余 " + __mf_6(__mf_3(formatAmount)(group.remaining)) + " / " + __mf_6(__mf_3(formatAmount)(group.limit)), 1),
+              __mf_12("strong", null, __mf_6(__mf_3(formatPercent)(group.pct)), 1)
+            ]))
+          }), 128))
+        ]))
+      : __mf_10("", true),
     (!accounts.value.length && !loading.value)
-      ? (__mf_17(), __mf_11("div", _hoisted_21, [
+      ? (__mf_17(), __mf_11("div", _hoisted_23, [
           __mf_14(_component_VIcon, {
             icon: "mdi-gauge-empty",
             size: "30"
           }),
-          _cache[11] || (_cache[11] = __mf_12("span", null, "没有读取到账号额度，请检查网关地址与 API Key。", -1))
+          _cache[10] || (_cache[10] = __mf_12("span", null, "没有读取到账号额度，请检查网关地址与 API Key。", -1))
         ]))
       : __mf_10("", true),
     (__mf_17(true), __mf_11(__mf_7, null, __mf_18(accounts.value, (account) => {
@@ -393,8 +426,8 @@ return (_ctx, _cache) => {
           "aria-expanded": isExpanded(account.key),
           onClick: $event => (toggleAccount(account.key))
         }, [
-          __mf_12("div", _hoisted_23, [
-            __mf_12("span", _hoisted_24, [
+          __mf_12("div", _hoisted_25, [
+            __mf_12("span", _hoisted_26, [
               __mf_14(_component_VIcon, {
                 icon: isExpanded(account.key) ? 'mdi-chevron-up' : 'mdi-chevron-down',
                 size: "18"
@@ -432,7 +465,7 @@ return (_ctx, _cache) => {
                   variant: "tonal",
                   color: "primary"
                 }, {
-                  default: __mf_21(() => [...(_cache[12] || (_cache[12] = [
+                  default: __mf_21(() => [...(_cache[11] || (_cache[11] = [
                     __mf_13("当前账号", -1)
                   ]))]),
                   _: 1
@@ -444,7 +477,7 @@ return (_ctx, _cache) => {
                   size: "x-small",
                   variant: "outlined"
                 }, {
-                  default: __mf_21(() => [...(_cache[13] || (_cache[13] = [
+                  default: __mf_21(() => [...(_cache[12] || (_cache[12] = [
                     __mf_13("未监控", -1)
                   ]))]),
                   _: 1
@@ -464,79 +497,91 @@ return (_ctx, _cache) => {
                 }, 1024))
               : __mf_10("", true)
           ]),
-          __mf_12("div", _hoisted_25, [
+          __mf_12("div", _hoisted_27, [
             __mf_12("span", null, __mf_6(countWatched(account)) + " / " + __mf_6(account.windows.length) + " 个窗口监控中", 1),
             (accountLowest(account) !== null)
-              ? (__mf_17(), __mf_11("span", _hoisted_26, "最低剩余 " + __mf_6(accountLowest(account)) + "%", 1))
+              ? (__mf_17(), __mf_11("span", _hoisted_28, "最低剩余 " + __mf_6(accountLowest(account)) + "%", 1))
               : __mf_10("", true)
           ])
-        ], 8, _hoisted_22),
-        __mf_22(__mf_12("div", _hoisted_27, [
-          (__mf_17(true), __mf_11(__mf_7, null, __mf_18(account.windows, (window) => {
-            return (__mf_17(), __mf_11("div", {
-              key: window.name,
-              class: __mf_4(["mq-win", { 'is-low': window.low, 'is-warn': !window.low && (window.remaining ?? 100) <= 50 }])
-            }, [
-              __mf_12("div", _hoisted_28, [
-                __mf_14(_component_VIcon, {
-                  icon: window.low ? 'mdi-alert-circle-outline' : 'mdi-battery-outline',
-                  size: "17",
-                  color: window.low ? 'error' : undefined
-                }, null, 8, ["icon", "color"]),
-                __mf_12("span", _hoisted_29, __mf_6(window.name), 1),
-                (window.watched)
-                  ? (__mf_17(), __mf_9(_component_VChip, {
-                      key: 0,
-                      size: "x-small",
-                      variant: "outlined"
-                    }, {
-                      default: __mf_21(() => [...(_cache[14] || (_cache[14] = [
-                        __mf_13("监控中", -1)
-                      ]))]),
-                      _: 1
-                    }))
-                  : __mf_10("", true),
-                (window.low)
-                  ? (__mf_17(), __mf_9(_component_VChip, {
-                      key: 1,
-                      size: "x-small",
-                      color: "error"
-                    }, {
-                      default: __mf_21(() => [...(_cache[15] || (_cache[15] = [
-                        __mf_13("低于阈值", -1)
-                      ]))]),
-                      _: 1
-                    }))
-                  : __mf_10("", true),
-                __mf_12("div", _hoisted_30, [
-                  __mf_12("span", null, __mf_6(window.display || '—'), 1),
-                  __mf_12("strong", null, __mf_6(window.remaining === null || window.remaining === undefined ? '—' : `${window.remaining}%`), 1)
-                ])
-              ]),
-              __mf_12("div", {
-                class: "mq-bar",
-                role: "progressbar",
-                "aria-valuenow": window.remaining ?? 0,
-                "aria-valuemin": "0",
-                "aria-valuemax": "100"
-              }, [
-                __mf_12("span", {
-                  class: __mf_4(barClass(window)),
-                  style: __mf_5({ width: `${Math.min(100, Math.max(0, window.remaining ?? 0))}%` })
-                }, null, 6)
-              ], 8, _hoisted_31),
-              (window.resets_at || window.runs_out_at)
-                ? (__mf_17(), __mf_11("div", _hoisted_32, [
-                    (window.resets_at)
-                      ? (__mf_17(), __mf_11("span", _hoisted_33, "重置 " + __mf_6(__mf_3(formatTime)(window.resets_at)), 1))
+        ], 8, _hoisted_24),
+        __mf_22(__mf_12("div", _hoisted_29, [
+          (account.balance)
+            ? (__mf_17(), __mf_11("div", _hoisted_30, "余额 " + __mf_6(balanceText(account.balance)), 1))
+            : __mf_10("", true),
+          (account.windows.length)
+            ? (__mf_17(true), __mf_11(__mf_7, { key: 1 }, __mf_18(account.windows, (window) => {
+                return (__mf_17(), __mf_11("div", {
+                  key: window.name,
+                  class: __mf_4(["mq-win", { 'is-low': window.low, 'is-warn': !window.low && (window.remaining ?? 100) <= 50 }])
+                }, [
+                  __mf_12("div", _hoisted_31, [
+                    __mf_14(_component_VIcon, {
+                      icon: window.low ? 'mdi-alert-circle-outline' : 'mdi-battery-outline',
+                      size: "17",
+                      color: window.low ? 'error' : undefined
+                    }, null, 8, ["icon", "color"]),
+                    __mf_12("span", _hoisted_32, __mf_6(window.name), 1),
+                    (window.watched)
+                      ? (__mf_17(), __mf_9(_component_VChip, {
+                          key: 0,
+                          size: "x-small",
+                          variant: "outlined"
+                        }, {
+                          default: __mf_21(() => [...(_cache[13] || (_cache[13] = [
+                            __mf_13("监控中", -1)
+                          ]))]),
+                          _: 1
+                        }))
                       : __mf_10("", true),
-                    (window.runs_out_at)
-                      ? (__mf_17(), __mf_11("span", _hoisted_34, "预计用尽 " + __mf_6(__mf_3(formatTime)(window.runs_out_at)), 1))
-                      : __mf_10("", true)
-                  ]))
-                : __mf_10("", true)
-            ], 2))
-          }), 128))
+                    (window.low)
+                      ? (__mf_17(), __mf_9(_component_VChip, {
+                          key: 1,
+                          size: "x-small",
+                          color: "error"
+                        }, {
+                          default: __mf_21(() => [...(_cache[14] || (_cache[14] = [
+                            __mf_13("低于阈值", -1)
+                          ]))]),
+                          _: 1
+                        }))
+                      : __mf_10("", true),
+                    __mf_12("div", _hoisted_33, [
+                      (window.limit !== null && window.limit !== undefined)
+                        ? (__mf_17(), __mf_11("span", _hoisted_34, [
+                            __mf_13(__mf_6(__mf_3(formatAmount)(window.remaining_amount)) + " / " + __mf_6(__mf_3(formatAmount)(window.limit)), 1),
+                            (window.unit)
+                              ? (__mf_17(), __mf_11("small", _hoisted_35, __mf_6(window.unit), 1))
+                              : __mf_10("", true)
+                          ]))
+                        : (__mf_17(), __mf_11("span", _hoisted_36, "已用 " + __mf_6(__mf_3(formatAmount)(window.amount)), 1)),
+                      __mf_12("strong", null, __mf_6(__mf_3(formatPercent)(window.remaining)), 1)
+                    ])
+                  ]),
+                  __mf_12("div", {
+                    class: "mq-bar",
+                    role: "progressbar",
+                    "aria-valuenow": window.remaining ?? 0,
+                    "aria-valuemin": "0",
+                    "aria-valuemax": "100"
+                  }, [
+                    __mf_12("span", {
+                      class: __mf_4(barClass(window)),
+                      style: __mf_5({ width: `${Math.min(100, Math.max(0, window.remaining ?? 0))}%` })
+                    }, null, 6)
+                  ], 8, _hoisted_37),
+                  (window.resets_at || window.runs_out_at)
+                    ? (__mf_17(), __mf_11("div", _hoisted_38, [
+                        (window.resets_at)
+                          ? (__mf_17(), __mf_11("span", _hoisted_39, "重置 " + __mf_6(__mf_3(formatTime)(window.resets_at)), 1))
+                          : __mf_10("", true),
+                        (window.runs_out_at)
+                          ? (__mf_17(), __mf_11("span", _hoisted_40, "预计用尽 " + __mf_6(__mf_3(formatTime)(window.runs_out_at)), 1))
+                          : __mf_10("", true)
+                      ]))
+                    : __mf_10("", true)
+                ], 2))
+              }), 128))
+            : __mf_10("", true)
         ], 512), [
           [__mf_1, isExpanded(account.key)]
         ])
@@ -547,6 +592,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-93336d98"]]);
+const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-623ff854"]]);
 
 export { Page as default };

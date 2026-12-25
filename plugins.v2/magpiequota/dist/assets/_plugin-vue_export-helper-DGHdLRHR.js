@@ -183,6 +183,21 @@ function errorText(error) {
   return `${error.type || '未知错误'}${status}`
 }
 
+/** 格式化额度绝对值，兼顾大数字的紧凑展示。 */
+function formatAmount(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
+  const number = Number(value);
+  if (number >= 1e6) return `${(number / 1e6).toFixed(1).replace(/\.0$/, '')}M`
+  if (number >= 1e4) return Math.round(number).toLocaleString('en-US')
+  return number.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '')
+}
+
+/** 格式化剩余百分比。 */
+function formatPercent(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
+  return `${Number(value).toFixed(1).replace(/\.0$/, '')}%`
+}
+
 const _export_sfc = (sfc, props) => {
   const target = sfc.__vccOpts || sfc;
   for (const [key, val] of props) {
@@ -191,4 +206,4 @@ const _export_sfc = (sfc, props) => {
   return target;
 };
 
-export { __mf_0 as _, _export_sfc as a, __mf_2 as b, __mf_8 as c, __mf_19 as d, errorText as e, __mf_16 as f, __mf_17 as g, __mf_11 as h, __mf_12 as i, __mf_14 as j, __mf_21 as k, __mf_13 as l, __mf_9 as m, __mf_6 as n, __mf_10 as o, __mf_20 as p, formatTime as q, __mf_15 as r, __mf_4 as s, __mf_7 as t, unwrapResponse as u, __mf_18 as v, __mf_22 as w, __mf_5 as x, __mf_3 as y, __mf_1 as z };
+export { __mf_22 as A, __mf_1 as B, __mf_0 as _, _export_sfc as a, __mf_2 as b, __mf_8 as c, __mf_19 as d, errorText as e, __mf_16 as f, __mf_17 as g, __mf_11 as h, __mf_12 as i, __mf_14 as j, __mf_21 as k, __mf_13 as l, __mf_9 as m, __mf_6 as n, __mf_10 as o, __mf_20 as p, formatTime as q, __mf_15 as r, __mf_4 as s, __mf_7 as t, unwrapResponse as u, __mf_18 as v, __mf_5 as w, __mf_3 as x, formatAmount as y, formatPercent as z };

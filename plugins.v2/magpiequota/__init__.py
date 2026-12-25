@@ -141,6 +141,19 @@ def format_local_time(value: Any) -> str:
     return moment.strftime("%m-%d %H:%M")
 
 
+def _window_unit(window: Dict[str, Any]) -> str:
+    """
+    返回窗口的计量单位：优先用上游 unit，缺失时按窗口名推断，仍无则归入「其他单位」。
+    """
+    unit = _to_text(window.get("unit"))
+    if unit:
+        return unit
+    name = _to_text(window.get("name")).lower()
+    if "token" in name:
+        return "tokens"
+    return "其他单位"
+
+
 def _parse_window(item: Any) -> Optional[Dict[str, Any]]:
     """
     把单个额度窗口整理成脱敏结构，窗口名为空时丢弃。
@@ -154,11 +167,20 @@ def _parse_window(item: Any) -> Optional[Dict[str, Any]]:
     amount = _to_number(item.get("amount"))
     limit = _to_number(item.get("limit"))
     remaining = _to_number(item.get("remaining"))
+    if amount is None and limit is not None and used is not None:
+        amount = limit * used / 100.0
     # 缺少 remaining 时按 used 推算剩余百分比，再退到 amount / limit
     if remaining is None and used is not None:
         remaining = max(0.0, 100.0 - used)
     if remaining is None and amount is not None and limit:
         remaining = max(0.0, 100.0 - amount / limit * 100.0)
+    # 剩余绝对值：有已用量就按时减，否则按剩余百分比折回；两者都没有就留空，不假设已用为 0
+    if limit is not None and amount is not None:
+        remaining_amount = round(max(0.0, limit - amount), 2)
+    elif limit is not None and remaining is not None:
+        remaining_amount = round(max(0.0, limit * remaining / 100.0), 2)
+    else:
+        remaining_amount = None
     return {
         "name": name,
         "display": _to_text(item.get("display")),
@@ -166,6 +188,7 @@ def _parse_window(item: Any) -> Optional[Dict[str, Any]]:
         "remaining": None if remaining is None else round(remaining, 2),
         "amount": None if amount is None else round(amount, 2),
         "limit": None if limit is None else round(limit, 2),
+        "remaining_amount": remaining_amount,
         "unit": _to_text(item.get("unit")),
         "aside": bool(item.get("aside")),
         "resets_at": _to_text(item.get("resetsAt")) or None,
@@ -193,15 +216,42 @@ def _parse_account(item: Any) -> Optional[Dict[str, Any]]:
         "plan": _to_text(item.get("plan")),
         "last": bool(item.get("last")),
         "read_at": _to_text(item.get("readAt")) or None,
+        "balance": _parse_balance(item.get("balance")),
         "windows": windows,
+    }
+
+
+def _parse_balance(value: Any) -> Optional[Dict[str, Any]]:
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        text = next(
+            (_to_text(value.get(key)) for key in ("balanceText", "text", "display") if _to_text(value.get(key))),
+            "",
+        )
+        amount = _to_number(next((value.get(key) for key in ("amount", "total", "balance") if value.get(key) is not None), None))
+        currency = _to_text(value.get("currency")) or None
+        resets_at = _to_text(value.get("resetsAt")) or None
+    else:
+        text = _to_text(value)
+        amount = None
+        currency = None
+        resets_at = None
+    if not any((text, amount is not None, currency, resets_at)):
+        return None
+    return {
+        "text": text or None,
+        "amount": None if amount is None else round(amount, 2),
+        "currency": currency,
+        "resets_at": resets_at,
     }
 
 
 def _is_low(window: Dict[str, Any], threshold_mode: str, threshold: float) -> bool:
     """
-    判断单个窗口是否触及阈值：percent 比较剩余百分比，absolute 比较 amount 绝对值。
+    判断单个窗口是否触及阈值：percent 比较剩余百分比，absolute 比较剩余绝对值。
     """
-    value = window.get("amount") if threshold_mode == "absolute" else window.get("remaining")
+    value = window.get("remaining_amount") if threshold_mode == "absolute" else window.get("remaining")
     if value is None:
         return False
     return float(value) <= threshold
@@ -310,7 +360,7 @@ class MagpieQuota(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/magpiequota.png"
     # 插件版本
-    plugin_version = "1.0.2"
+    plugin_version = "1.0.3"
     # 插件作者
     plugin_author = "Vivitoto"
     # 作者主页
@@ -566,12 +616,10 @@ class MagpieQuota(_PluginBase):
 
     def _build_aggregate(self, accounts: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        把监控范围内所有账号的窗口汇总成一个总额度，按剩余金额/上限加权算总剩余比例。
+        把监控范围内所有账号的窗口按单位分组汇总。
         """
-        amount_sum = 0.0
-        limit_sum = 0.0
-        window_count = 0
         account_count = 0
+        grouped: Dict[str, Dict[str, Any]] = {}
         for account in accounts:
             if not account.get("watched"):
                 continue
@@ -579,30 +627,40 @@ class MagpieQuota(_PluginBase):
             for window in account.get("windows") or []:
                 if not window.get("watched"):
                     continue
+                unit = _window_unit(window)
+                group = grouped.setdefault(unit, {"unit": unit, "windows": 0, "used": 0.0, "limit": 0.0, "remaining": 0.0})
+                group["windows"] += 1
                 amount = _to_number(window.get("amount"))
                 limit = _to_number(window.get("limit"))
-                remaining = _to_number(window.get("remaining"))
-                if amount is None and limit and remaining is not None:
-                    amount = limit * remaining / 100.0
-                if amount is None:
-                    continue
-                window_count += 1
-                amount_sum += max(0.0, amount)
-                if limit and limit > 0:
-                    limit_sum += limit
-        pct = max(0.0, amount_sum / limit_sum * 100.0) if limit_sum > 0 else None
-        low = _is_low(
-            {"amount": amount_sum, "remaining": pct},
-            self._threshold_mode,
-            self._threshold,
-        ) if (self._threshold_mode == "absolute" or pct is not None) else False
+                remaining_amount = _to_number(window.get("remaining_amount"))
+                if amount is not None:
+                    group["used"] += amount
+                if limit is not None and limit > 0:
+                    group["limit"] += limit
+                if remaining_amount is not None:
+                    group["remaining"] += remaining_amount
+
+        groups = []
+        for group in grouped.values():
+            pct = group["remaining"] / group["limit"] * 100.0 if group["limit"] > 0 else None
+            low_value = group["remaining"] if self._threshold_mode == "absolute" else pct
+            group["pct"] = None if pct is None else round(pct, 2)
+            group["low"] = low_value is not None and low_value <= self._threshold
+            group["used"] = round(group["used"], 2)
+            group["limit"] = round(group["limit"], 2)
+            group["remaining"] = round(group["remaining"], 2)
+            groups.append(group)
+        groups.sort(key=lambda item: item["windows"], reverse=True)
+        primary = groups[0] if groups else {"used": 0.0, "limit": 0.0, "remaining": 0.0, "pct": None}
         return {
             "accounts": account_count,
-            "windows": window_count,
-            "amount": round(amount_sum, 2),
-            "limit": round(limit_sum, 2),
-            "remaining_pct": None if pct is None else round(pct, 2),
-            "low": low,
+            "windows": sum(group["windows"] for group in groups),
+            "groups": groups,
+            "amount": primary["used"],
+            "limit": primary["limit"],
+            "remaining_amount": primary["remaining"],
+            "remaining_pct": primary["pct"],
+            "low": any(group["low"] for group in groups),
         }
 
     def _snapshot(self, log_error: bool = True) -> Dict[str, Any]:
@@ -775,13 +833,22 @@ class MagpieQuota(_PluginBase):
         """
         汇总额度的可读文本，不含账号名与凭据。
         """
+        def format_number(value: Any) -> str:
+            if value is None:
+                return "—"
+            return f"{float(value):.2f}".rstrip("0").rstrip(".")
+
+        texts = []
+        for group in aggregate.get("groups") or []:
+            prefix = f"{group['unit']} " if len(aggregate.get("groups") or []) > 1 else ""
+            pct = f"{group['pct']:.1f}%" if group.get("pct") is not None else "未知"
+            texts.append(
+                f"{prefix}合计剩余 {pct}（{format_number(group.get('remaining'))} / {format_number(group.get('limit'))}）"
+            )
+        if texts:
+            return "；".join(texts)
         pct = aggregate.get("remaining_pct")
-        remain = f"合计剩余 {pct:.1f}%" if pct is not None else "合计剩余未知"
-        amount = aggregate.get("amount")
-        limit = aggregate.get("limit")
-        if amount is not None and limit:
-            return f"{remain}，{amount} / {limit}"
-        return remain
+        return f"合计剩余 {pct:.1f}%" if pct is not None else "合计剩余未知"
 
     def _message_low_aggregate(self, aggregate: Dict[str, Any]):
         """
