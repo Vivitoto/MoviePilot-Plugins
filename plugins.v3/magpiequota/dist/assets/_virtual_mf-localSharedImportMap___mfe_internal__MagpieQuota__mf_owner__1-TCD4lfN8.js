@@ -1,5 +1,6 @@
-import './index-B1nV1cVU.js';
-import './index-BB_rYZ9i.js';
+import './remoteEntry.js';
+import './vite-preload-helper-BelkbqnE.js';
+import './helpers-B8OXdoER.js';
 
 // A consume-only share has no local module: its entry is the same shape for every key, so one helper builds it instead of a literal per key
     const __mfHostOnly = (name) => async () => {
@@ -28,8 +29,7 @@ import './index-BB_rYZ9i.js';
           "vuetify/styles": __mfConsumeOnly("vuetify/styles", "3.7.3", "default", false, {singleton: true, requiredVersion: false, strictVersion: false, eager: false,  }),
           "vuetify": __mfConsumeOnly("vuetify", "3.7.3", "default", false, {singleton: true, requiredVersion: false, strictVersion: false, eager: false,  })
     };
-      const usedRemotes = [
-      ];
+      const usedRemotes = [];
       // Ordered here, not in hostInit: this module is generated after the build has resolved
       // every share, alias-only ones included (#1630).
       const shareBatches = [["vue"],["vuetify/styles"],["vuetify"]];

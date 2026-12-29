@@ -1,12 +1,49 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Page-BuI6cGr2.css","assets/Config-fjUgrtlH.css"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Page-0vx7kKjX.css","assets/Config-MoilltHB.css"])))=>i.map(i=>d[i]);
 import { _ as __vitePreload } from './vite-preload-helper-BelkbqnE.js';
-import { i as init$1 } from './index-B1nV1cVU.js';
-import { s as share } from './helpers-B5OYj75P.js';
-import './index-BB_rYZ9i.js';
+import { C as CurrentGlobal, M as ModuleFederation, g as getGlobalFederationConstructor, a as setGlobalFederationInstance, b as setGlobalFederationConstructor, s as share } from './helpers-B8OXdoER.js';
 
-const cssAssetMap = {};
-    const injectedCssHrefs = new Set();
-    const exposeLoadPromises = new Map();
+//#region src/utils.ts
+function getBuilderId() {
+	return typeof FEDERATION_BUILD_IDENTIFIER !== "undefined" ? FEDERATION_BUILD_IDENTIFIER : "";
+}
+function getGlobalFederationInstance(name, version) {
+	const buildId = getBuilderId();
+	return CurrentGlobal.__FEDERATION__.__INSTANCES__.find((GMInstance) => {
+		if (buildId && GMInstance.options.id === buildId) return true;
+		if (GMInstance.options.name === name && !GMInstance.options.version && !version) return true;
+		if (GMInstance.options.name === name && version && GMInstance.options.version === version) return true;
+		return false;
+	});
+}
+
+//#region src/index.ts
+function createInstance(options) {
+	const instance = new ((getGlobalFederationConstructor()) || ModuleFederation)({
+		id: `${options.name}@${options.version || Date.now()}`,
+		...options
+	});
+	setGlobalFederationInstance(instance);
+	return instance;
+}
+let FederationInstance = null;
+function init$1(options) {
+	const instance = getGlobalFederationInstance(options.name, options.version);
+	const normalizedOptions = {
+		...options,
+		id: options.id || ""
+	};
+	if (!instance) {
+		FederationInstance = createInstance(normalizedOptions);
+		return FederationInstance;
+	} else {
+		instance.initOptions(normalizedOptions);
+		if (!FederationInstance) FederationInstance = instance;
+		return instance;
+	}
+}
+setGlobalFederationConstructor(ModuleFederation);
+
+const exposeLoadPromises = new Map();
 
     // Shared and remote readiness is handled by explicit Promise barriers below
     // and by remoteEntry's pendingShareLoads barrier. Keep this map scoped to a
@@ -25,59 +62,16 @@ const cssAssetMap = {};
       return load;
     }
 
-    async function injectCssAssets(exposeKey) {
-      if (typeof document === "undefined") {
-        return;
-      }
 
-      // Replaced at build time with expose -> css asset paths.
-      const cssAssets = cssAssetMap[exposeKey] || [];
-
-      await Promise.all(
-        cssAssets.map((cssAsset) => {
-          const href = new URL(cssAsset, import.meta.url).href;
-
-          // Same expose can be resolved multiple times in one page.
-          if (injectedCssHrefs.has(href)) {
-            return Promise.resolve();
-          }
-          injectedCssHrefs.add(href);
-
-          // Check for any existing stylesheet with the same href, not just
-          // MF-injected ones. This prevents duplicate <link> tags when Vite's
-          // own CSS module injection or MF runtime's createLink has already
-          // created a <link rel="stylesheet"> for the same URL.
-          const existingLink = document.querySelector(
-            `link[rel="stylesheet"][href="${href}"]`
-          );
-          if (existingLink) {
-            return Promise.resolve();
-          }
-
-          return new Promise((resolve, reject) => {
-            const link = document.createElement("link");
-            link.rel = "stylesheet";
-            link.href = href;
-            link.onload = () => resolve();
-            link.onerror = () => {
-              injectedCssHrefs.delete(href);
-              link.remove();
-              reject(new Error(`[Module Federation] Failed to load CSS asset: ${href}`));
-            };
-            document.head.appendChild(link);
-          });
-        })
-      );
-    }
 
     const __mfExposesMap = {
     
         "./Page": async () => {
-          await injectCssAssets("./Page");
+          
           await Promise.all([]);
           const importModule = await loadExposedModule(
             "./Page",
-            () => __vitePreload(() => import('./Page-CPNvddYj.js'),true?__vite__mapDeps([0]):void 0)
+            () => __vitePreload(() => import('./Page-CA2TUFsH.js'),true?__vite__mapDeps([0]):void 0)
           );
           const dependencyPending = importModule && importModule.__mf_remote_dependency_pending;
           if (dependencyPending && typeof dependencyPending.then === "function") {
@@ -94,11 +88,11 @@ const cssAssetMap = {};
         }
       ,
         "./Config": async () => {
-          await injectCssAssets("./Config");
+          
           await Promise.all([]);
           const importModule = await loadExposedModule(
             "./Config",
-            () => __vitePreload(() => import('./Config-CCrrGxLs.js'),true?__vite__mapDeps([1]):void 0)
+            () => __vitePreload(() => import('./Config-DTrOEm6i.js'),true?__vite__mapDeps([1]):void 0)
           );
           const dependencyPending = importModule && importModule.__mf_remote_dependency_pending;
           if (dependencyPending && typeof dependencyPending.then === "function") {
@@ -125,7 +119,9 @@ const cssAssetMap = {};
     globalThis.__VUE_HMR_RUNTIME__ = { createRecord() {}, rerender() {}, reload() {} };
   }
   
-const __mfResolveGlobalKey = "__mf_init__virtual:mf:__mfe_internal__MagpieQuota__mf_owner__264355889583343__mf_v__runtimeInit__mf_v__.js__";
+  const __mfModuleUrl = import.meta.url;
+  
+const __mfResolveGlobalKey = "__mf_init__virtual:mf:__mfe_internal__MagpieQuota__mf_owner__120463212132313__mf_v__runtimeInit__mf_v__.js__";
 let __mfResolveState = globalThis[__mfResolveGlobalKey];
 if (!__mfResolveState) {
   let initResolve, initReject;
@@ -167,6 +163,28 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
     }
   }
 }
+
+
+  const __mfSharePreloads = {};
+  const __mfExposePreloads = {"./Page":["Page-CA2TUFsH.js","_plugin-vue_export-helper-DknqZlSR.js"],"./Config":["Config-DTrOEm6i.js","_plugin-vue_export-helper-DknqZlSR.js"]};
+
+  const __mfPreloadModules = (files) => {
+    if (typeof document === "undefined") return;
+
+    const preloaded = (__mfModuleCache.preloads ||= new Set());
+
+    for (const file of files) {
+      const href = new URL(file, __mfModuleUrl).href;
+      if (preloaded.has(href)) continue;
+      preloaded.add(href);
+
+      const link = document.createElement("link");
+      link.rel = "modulepreload";
+      link.crossOrigin = "";
+      link.href = href;
+      document.head.appendChild(link);
+    }
+  };
 
   const initTokens = {};
   const shareScopeNames = Array.isArray("default") ? "default" : ["default"];
@@ -344,9 +362,11 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
             return { provider, scopeRootProvider };
           };
 
+  // Host init and the pending shares read the map here: their own import would split it out.
   async function getLocalSharedImportMap() {
+    
     if (!localSharedImportMapPromise) {
-      localSharedImportMapPromise = retrySharedInit(() => __vitePreload(() => import('./_virtual_mf-localSharedImportMap___mfe_internal__MagpieQuota__mf_owner__1-Bo6k1Os0.js'),true?[]:void 0))
+      localSharedImportMapPromise = retrySharedInit(() => __vitePreload(() => import('./_virtual_mf-localSharedImportMap___mfe_internal__MagpieQuota__mf_owner__1-TCD4lfN8.js'),true?[]:void 0))
         .catch((e) => { localSharedImportMapPromise = undefined; throw e; });
     }
     return localSharedImportMapPromise
@@ -636,6 +656,11 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
       }
     }
     const {usedShared, usedRemotes} = await getLocalSharedImportMap();
+
+    for (const [pkg, files] of Object.entries(__mfSharePreloads)) {
+      if (usedShared[pkg]) usedShared[pkg].__mfPreload = () => __mfPreloadModules(files);
+    }
+
     function isWebpackProvider(provider) {
       if (typeof provider?.get !== 'function') return false;
       const source = Function.prototype.toString.call(provider.get);
@@ -713,13 +738,14 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
       name: mfName,
       remotes: usedRemotes,
       shared: usedShared,
-      plugins: [__mfSharePinLifecyclePlugin(), __mfRealNameSnapshotPlugin(),   ...__browserPlugins, ...__ssrPlugins],
+      plugins: [__mfSharePinLifecyclePlugin(), __mfRealNameSnapshotPlugin(),    ...__browserPlugins, ...__ssrPlugins],
       shareStrategy: 'version-first'
     });
     initRes.initShareScopeMap(
       'default',
       __mfGetRuntimeShareScope('default', shared)
     );
+    
     function __mfSharePinLifecyclePlugin() {
       return {
         name: "vite-share-pin-lifecycle-plugin",
@@ -771,6 +797,17 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
             moduleInfo[realNameKey] = snapshot;
           }
           return args;
+        }
+      };
+    }
+    // Hands over the manifests the host bootstrap already requested.
+    function __mfManifestRequestsPlugin() {
+      return {
+        name: "vite-manifest-requests-plugin",
+        fetch(url) {
+          const request = __mfModuleCache.manifestRequests?.[url];
+          if (request) delete __mfModuleCache.manifestRequests[url];
+          return request;
         }
       };
     }
@@ -1296,7 +1333,39 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
       pending.catch(() => __mfModuleCache.providerInit.delete(key));
       return pending;
     };
+    const __mfPreloadProviders = (seedKeys) => {
+      const preloaded = (__mfModuleCache.preloads ||= new Set());
+
+      for (const pkg of seedKeys) {
+        const share = usedShared[pkg];
+        const descriptor = __mfGetSharedCacheDescriptor(pkg, share.shareConfig?.singleton, share.version, share.scope);
+        const singletonDescriptor = __mfGetSharedCacheDescriptor(pkg, true, share.version, share.scope);
+
+        if (
+          preloaded.has(descriptor.canonical) ||
+          __mfModuleCache.providerInit.has(descriptor.canonical) ||
+          __mfReadSharedCache(__mfModuleCache.share, descriptor) !== undefined ||
+          __mfReadSharedCache(__mfModuleCache.share, singletonDescriptor) !== undefined ||
+          share.treeShaking
+        ) continue;
+
+        const externalProvider =
+          share.canLiveRebind !== false &&
+          typeof __mfGetExternalSharedProvider === "function" &&
+          __mfGetExternalSharedProvider(pkg, share);
+        const provider = externalProvider || share;
+
+        if (
+          !provider.__mfPreload ||
+          (externalProvider && scopeRoot?.options?.remotes?.length > 1)
+        ) continue;
+
+        preloaded.add(descriptor.canonical);
+        provider.__mfPreload();
+      }
+    };
     var __mfSeedLocalShared = async (seedKeys) => {
+      __mfPreloadProviders(seedKeys);
       const requested = new Set(seedKeys);
       // A dependent of a share left to the late bridge would evaluate against an empty
       // wrapper (#1541); leave it to its wrapper's own fallback load instead.
@@ -1536,6 +1605,8 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
     // Calling provider.get() marks a provider as loaded. Wait until the Runtime has
     // finalized normal same-version precedence before materializing an external share.
     const __mfBridgeSharedProviders = async () => {
+      __mfPreloadProviders(__mfDeferredSeedKeys);
+
       for (const batch of __mfMaterializedShareBatches) await Promise.all(batch.map(async (pkg) => {
         const usedShare = usedShared[pkg];
         if (!usedShare || usedShare.materialize === false || usedShare.treeShaking) return;
@@ -1760,6 +1831,8 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
   }
 
   async function getExposes(moduleName) {
+    __mfPreloadModules(__mfExposePreloads[moduleName] ?? []);
+
     // init() failures surface from init() itself; get() only waits for it to settle.
     if (__mfInitsInFlight) await __mfInitsSettled;
     const exposesMap = await getExposesMap();
@@ -1773,14 +1846,19 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
     if (__mfModuleCache.pendingShareLoads) {
       await Promise.all(__mfModuleCache.pendingShareLoads);
     }
+    const { missingShares } = __mfResolveState;
+    for (const pkg of missingShares ?? []) {
+      missingShares.delete(pkg);
+      console.warn(`[Module Federation] Shared module "${pkg}" has "import: false", but no provider was available. Add it to the host's shared config.`);
+    }
     return () => res
   }
 
-export { getExposes as get, init };
+export { getExposes as get, getLocalSharedImportMap, init };
 
 if (typeof document !== 'undefined' && document.head) {
   try {
-    for (const __mfWarmupPath of ["./_virtual_mf-localSharedImportMap___mfe_internal__MagpieQuota__mf_owner__1-Bo6k1Os0.js","./index-B1nV1cVU.js","./index-BB_rYZ9i.js"]) {
+    for (const __mfWarmupPath of ["./_virtual_mf-localSharedImportMap___mfe_internal__MagpieQuota__mf_owner__1-TCD4lfN8.js","./vite-preload-helper-BelkbqnE.js","./helpers-B8OXdoER.js"]) {
       const __mfWarmupLink = document.createElement('link');
       __mfWarmupLink.rel = 'modulepreload';
       __mfWarmupLink.crossOrigin = '';

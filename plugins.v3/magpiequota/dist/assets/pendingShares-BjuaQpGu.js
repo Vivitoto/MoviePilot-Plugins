@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/index-B1nV1cVU.js","assets/index-BB_rYZ9i.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/remoteEntry.js","assets/vite-preload-helper-BelkbqnE.js","assets/helpers-B8OXdoER.js"])))=>i.map(i=>d[i]);
 import { _ as __vitePreload } from './vite-preload-helper-BelkbqnE.js';
 
 const __mfCacheGlobalKey = "__mf_module_cache__";
@@ -46,7 +46,8 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
       if (__mfPendingShareImports.length === 0) return;
       const __mfRendererShare = "react-dom/client";
       const __mfRendererParent = "react-dom";
-      const {usedShared} = await __vitePreload(async () => { const {usedShared} = await import('./_virtual_mf-localSharedImportMap___mfe_internal__MagpieQuota__mf_owner__1-Bo6k1Os0.js');return {usedShared}},true?__vite__mapDeps([0,1]):void 0);
+      const {getLocalSharedImportMap} = await __vitePreload(async () => { const {getLocalSharedImportMap} = await import('./remoteEntry.js');return {getLocalSharedImportMap}},true?__vite__mapDeps([0,1,2]):void 0);
+      const {usedShared} = await getLocalSharedImportMap();
       await Promise.all(__mfPendingShareImports.map(async ([pkg, load]) => {
         const exactShare = usedShared[pkg];
         const share = exactShare ?? (pkg === __mfRendererShare ? usedShared[__mfRendererParent] : undefined);

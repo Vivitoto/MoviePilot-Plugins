@@ -1,4 +1,4 @@
-const __mfPromiseGlobalKey = "__mf_init__virtual:mf:__mfe_internal__MagpieQuota__mf_owner__264355889583343__mf_v__runtimeInit__mf_v__.js__";
+const __mfPromiseGlobalKey = "__mf_init__virtual:mf:__mfe_internal__MagpieQuota__mf_owner__120463212132313__mf_v__runtimeInit__mf_v__.js__";
 let __mfPromiseState = globalThis[__mfPromiseGlobalKey];
 if (!__mfPromiseState) {
   let initResolve, initReject;
@@ -129,6 +129,7 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
     if (exportModule === undefined) {
       __mfSubscribeSharedCache(__mfModuleCache.share, {"canonical":"default:vue@3.5.48"}, (mod) => {
         exportModule = mod;
+        __mfPromiseState.missingShares?.delete("vue");
         __mfApplyHostProvidedExports(mod);
       });
       __mfTrackPendingShareLoad(initPromise.then(() => {
@@ -142,6 +143,8 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
         }
       }).then(() => {
         if (exportModule === undefined) {
+          // get() can miss this rejection, since a settled load leaves pendingShareLoads. Keep the name for it.
+          (__mfPromiseState.missingShares ||= new Set()).add("vue");
           throw new Error("[Module Federation] Shared module vue was imported before federation bootstrap finished.");
         }
         __mfApplyHostProvidedExports(exportModule);
@@ -206,4 +209,4 @@ const _export_sfc = (sfc, props) => {
   return target;
 };
 
-export { __mf_22 as A, __mf_1 as B, __mf_0 as _, _export_sfc as a, __mf_2 as b, __mf_8 as c, __mf_19 as d, errorText as e, __mf_16 as f, __mf_17 as g, __mf_11 as h, __mf_12 as i, __mf_14 as j, __mf_21 as k, __mf_13 as l, __mf_9 as m, __mf_6 as n, __mf_10 as o, __mf_20 as p, formatTime as q, __mf_15 as r, __mf_4 as s, __mf_7 as t, unwrapResponse as u, __mf_18 as v, __mf_5 as w, __mf_3 as x, formatAmount as y, formatPercent as z };
+export { __mf_22 as A, __mf_1 as B, __mf_0 as _, _export_sfc as a, __mf_2 as b, __mf_8 as c, __mf_19 as d, errorText as e, __mf_16 as f, __mf_17 as g, __mf_11 as h, __mf_12 as i, __mf_14 as j, __mf_21 as k, __mf_13 as l, __mf_6 as m, __mf_9 as n, __mf_10 as o, __mf_20 as p, formatTime as q, __mf_15 as r, __mf_3 as s, __mf_4 as t, unwrapResponse as u, __mf_7 as v, __mf_18 as w, __mf_5 as x, formatAmount as y, formatPercent as z };

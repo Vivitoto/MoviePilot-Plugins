@@ -3915,4 +3915,6 @@ var ModuleFederation = class {
 const helpers = helpers_default;
 typeof FEDERATION_OPTIMIZE_NO_REMOTE === "boolean" && FEDERATION_OPTIMIZE_NO_REMOTE ? UnavailableRemoteModule : Module$1;
 
-export { CurrentGlobal as C, ModuleFederation as M, setGlobalFederationConstructor as a, getGlobalFederationConstructor as g, helpers as h, setGlobalFederationInstance as s };
+const share = helpers.share;
+
+export { CurrentGlobal as C, ModuleFederation as M, setGlobalFederationInstance as a, setGlobalFederationConstructor as b, getGlobalFederationConstructor as g, share as s };

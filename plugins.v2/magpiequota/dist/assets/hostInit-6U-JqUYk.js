@@ -1,6 +1,5 @@
 import { _ as __vitePreload } from './vite-preload-helper-BelkbqnE.js';
-import { s as share } from './helpers-B5OYj75P.js';
-import './index-BB_rYZ9i.js';
+import { s as share } from './helpers-B8OXdoER.js';
 
 const __mfCacheGlobalKey = "__mf_module_cache__";
 globalThis[__mfCacheGlobalKey] ||= { share: {}, remote: {} };
@@ -127,7 +126,7 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
           
           const remoteEntry = await __vitePreload(() => import('./remoteEntry.js'),true?[]:void 0);
           const runtime = await remoteEntry.init();
-          const {usedShared, shareBatches} = await __vitePreload(async () => { const {usedShared, shareBatches} = await import('./_virtual_mf-localSharedImportMap___mfe_internal__MagpieQuota__mf_owner__1-Bo6k1Os0.js');return {usedShared, shareBatches}},true?[]:void 0);
+          const {usedShared, shareBatches} = await remoteEntry.getLocalSharedImportMap();
           const __mfNormalizeRuntimeShare = (mod) => {
             let current = mod;
             for (let i = 0; i < 5; i++) {
