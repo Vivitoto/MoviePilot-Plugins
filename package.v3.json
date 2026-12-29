@@ -49,5 +49,18 @@
       "v1.0.0": "首次发布：查看 Magpie 网关的账号额度，低于设定阈值时通过 MoviePilot 通知；详情页为 Vue 联邦界面，停留时按间隔刷新、关闭即停，账号默认折叠。适配 MP 深色模式与移动端，使用 Magpie 官方图标，API Key 存插件数据区不回传前端。"
     },
     "system_version": ">=3.0.0"
+  },
+  "VoltSentry": {
+    "name": "UPS监控",
+    "description": "监控 NUT UPS 状态与电量，市电中断、低电量时通过 MoviePilot 通知。",
+    "version": "1.0.0",
+    "author": "Vivitoto",
+    "icon": "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/voltsentry.png",
+    "labels": "监控,UPS,消息通知",
+    "level": 1,
+    "history": {
+      "v1.0.0": "支持 NUT UPS 采样、电量与状态通知，提供监控图表和配置界面。"
+    },
+    "system_version": ">=3.0.0"
   }
 }
