@@ -149,7 +149,13 @@ class VoltSentry(_PluginBase):
         return "vue", "dist/assets"
 
     def get_form(self):
-        return [], self._default_config()
+        config = self._default_config()
+        for key in config:
+            value = getattr(self, f"_{key}", None)
+            if value is None:
+                continue
+            config[key] = ",".join(str(item) for item in value) if isinstance(value, (list, tuple)) else value
+        return [], config
 
     def get_page(self):
         return []
