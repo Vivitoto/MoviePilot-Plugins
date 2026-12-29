@@ -275,7 +275,7 @@ class VoltSentry(_PluginBase):
     def _numeric_values(variables):
         values = {}
         for key, raw in (variables or {}).items():
-            if key.startswith("driver.parameter.") or key.endswith((".nominal", ".low", ".high", ".warning")):
+            if key.startswith("driver.") or key.endswith((".nominal", ".low", ".high", ".warning")):
                 continue
             if any(part in key for part in ("vendorid", "productid", ".delay.")):
                 continue
