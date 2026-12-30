@@ -1,5 +1,5 @@
-import { _ as __mf_0 } from './_plugin-vue_export-helper-BUDaL1PN.js';
-import Page from './Page-yRycqvMb.js';
+import { _ as __mf_0 } from './_plugin-vue_export-helper-DknqZlSR.js';
+import Page from './Page-CnICMZ9p.js';
 
 true&&(function polyfill() {
   const relList = document.createElement("link").relList;
@@ -39,4 +39,6 @@ true&&(function polyfill() {
   }
 }());
 
-__mf_0(Page, { pluginId: 'VoltSentry' }).mount('#app');
+// 本地开发挂载入口；正式运行时由 MoviePilot 通过联邦加载 Page / Config。
+
+__mf_0(Page, { pluginId: 'MagpieQuota' }).mount('#app');

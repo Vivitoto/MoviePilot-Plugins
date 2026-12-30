@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Page-DteI05L5.css","assets/Config-Bt3k2p4X.css"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Page--Ykl1gBT.css","assets/Config-C9ufA-Sz.css"])))=>i.map(i=>d[i]);
 import { _ as __vitePreload } from './vite-preload-helper-BelkbqnE.js';
 import { C as CurrentGlobal, M as ModuleFederation, g as getGlobalFederationConstructor, a as setGlobalFederationInstance, b as setGlobalFederationConstructor, s as share } from './helpers-B8OXdoER.js';
 
@@ -71,7 +71,7 @@ const exposeLoadPromises = new Map();
           await Promise.all([]);
           const importModule = await loadExposedModule(
             "./Page",
-            () => __vitePreload(() => import('./Page-yRycqvMb.js'),true?__vite__mapDeps([0]):void 0)
+            () => __vitePreload(() => import('./Page-BXKl-3pb.js'),true?__vite__mapDeps([0]):void 0)
           );
           const dependencyPending = importModule && importModule.__mf_remote_dependency_pending;
           if (dependencyPending && typeof dependencyPending.then === "function") {
@@ -92,7 +92,7 @@ const exposeLoadPromises = new Map();
           await Promise.all([]);
           const importModule = await loadExposedModule(
             "./Config",
-            () => __vitePreload(() => import('./Config-4GwHUPbt.js'),true?__vite__mapDeps([1]):void 0)
+            () => __vitePreload(() => import('./Config-Y8RqNJ5N.js'),true?__vite__mapDeps([1]):void 0)
           );
           const dependencyPending = importModule && importModule.__mf_remote_dependency_pending;
           if (dependencyPending && typeof dependencyPending.then === "function") {
@@ -166,7 +166,7 @@ for (const __mfShareKey of Object.keys(__mfModuleCache.share)) {
 
 
   const __mfSharePreloads = {};
-  const __mfExposePreloads = {"./Page":["Page-yRycqvMb.js","_plugin-vue_export-helper-BUDaL1PN.js"],"./Config":["Config-4GwHUPbt.js","_plugin-vue_export-helper-BUDaL1PN.js"]};
+  const __mfExposePreloads = {"./Page":["Page-BXKl-3pb.js","_plugin-vue_export-helper-BUDaL1PN.js"],"./Config":["Config-Y8RqNJ5N.js","_plugin-vue_export-helper-BUDaL1PN.js"]};
 
   const __mfPreloadModules = (files) => {
     if (typeof document === "undefined") return;

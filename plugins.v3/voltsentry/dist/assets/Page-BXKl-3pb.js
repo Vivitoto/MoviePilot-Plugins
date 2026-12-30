@@ -10,62 +10,67 @@ const _hoisted_7 = { class: "vs-actions" };
 const _hoisted_8 = { class: "vs-scroll" };
 const _hoisted_9 = { class: "vs-overview" };
 const _hoisted_10 = { class: "vs-hero-copy" };
-const _hoisted_11 = { class: "vs-hero-title text-h5 my-2" };
-const _hoisted_12 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_13 = {
+const _hoisted_11 = {
+  class: "vs-hero-icon",
+  "aria-hidden": "true"
+};
+const _hoisted_12 = { class: "vs-hero-text" };
+const _hoisted_13 = { class: "vs-hero-title text-h4 my-1" };
+const _hoisted_14 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_15 = {
   key: 0,
   class: "text-caption text-medium-emphasis mt-2"
 };
-const _hoisted_14 = {
+const _hoisted_16 = {
   key: 1,
   class: "text-caption text-medium-emphasis mt-2"
 };
-const _hoisted_15 = { class: "vs-battery text-center" };
-const _hoisted_16 = { class: "text-h6" };
-const _hoisted_17 = { class: "vs-card-title text-subtitle-2 mb-1" };
-const _hoisted_18 = {
+const _hoisted_17 = { class: "vs-battery text-center" };
+const _hoisted_18 = { class: "text-h5" };
+const _hoisted_19 = { class: "vs-card-title text-subtitle-2 mb-1" };
+const _hoisted_20 = {
   class: "vs-metrics",
   "aria-label": "实时指标"
 };
-const _hoisted_19 = { class: "d-flex align-center ga-1 text-medium-emphasis" };
-const _hoisted_20 = { class: "text-caption" };
-const _hoisted_21 = { class: "text-h6" };
-const _hoisted_22 = { class: "text-caption ml-1" };
-const _hoisted_23 = { class: "d-flex align-center justify-space-between ga-2 mb-1" };
-const _hoisted_24 = { class: "vs-card-title text-subtitle-2" };
-const _hoisted_25 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_26 = {
+const _hoisted_21 = { class: "d-flex align-center ga-1 text-medium-emphasis" };
+const _hoisted_22 = { class: "text-caption" };
+const _hoisted_23 = { class: "text-h6" };
+const _hoisted_24 = { class: "text-caption ml-1" };
+const _hoisted_25 = { class: "d-flex align-center justify-space-between ga-2 mb-1" };
+const _hoisted_26 = { class: "vs-card-title text-subtitle-2" };
+const _hoisted_27 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_28 = {
   key: 0,
   class: "vs-empty text-caption text-medium-emphasis py-3"
 };
-const _hoisted_27 = { class: "d-flex align-center justify-space-between flex-wrap ga-1" };
-const _hoisted_28 = { class: "text-body-2" };
-const _hoisted_29 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_30 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_31 = { class: "d-flex align-center justify-space-between flex-wrap ga-2 mb-3" };
-const _hoisted_32 = { class: "vs-card-title text-subtitle-2" };
-const _hoisted_33 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_34 = ["aria-label"];
-const _hoisted_35 = ["points"];
-const _hoisted_36 = ["points"];
-const _hoisted_37 = ["cx", "cy"];
-const _hoisted_38 = ["x1", "x2"];
+const _hoisted_29 = { class: "d-flex align-center justify-space-between flex-wrap ga-1" };
+const _hoisted_30 = { class: "text-body-2" };
+const _hoisted_31 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_32 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_33 = { class: "d-flex align-center justify-space-between flex-wrap ga-2 mb-3" };
+const _hoisted_34 = { class: "vs-card-title text-subtitle-2" };
+const _hoisted_35 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_36 = ["aria-label"];
+const _hoisted_37 = ["points"];
+const _hoisted_38 = ["points"];
 const _hoisted_39 = ["cx", "cy"];
-const _hoisted_40 = { class: "text-caption text-medium-emphasis" };
-const _hoisted_41 = {
+const _hoisted_40 = ["x1", "x2"];
+const _hoisted_41 = ["cx", "cy"];
+const _hoisted_42 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_43 = {
   key: 1,
   class: "vs-empty text-caption text-medium-emphasis py-4"
 };
-const _hoisted_42 = { class: "d-flex align-center justify-space-between flex-wrap ga-2 text-caption text-medium-emphasis" };
-const _hoisted_43 = { class: "d-flex flex-wrap ga-3" };
-const _hoisted_44 = {
+const _hoisted_44 = { class: "d-flex align-center justify-space-between flex-wrap ga-2 text-caption text-medium-emphasis" };
+const _hoisted_45 = { class: "d-flex flex-wrap ga-3" };
+const _hoisted_46 = {
   class: "vs-legend-line",
   viewBox: "0 0 22 6",
   "aria-hidden": "true"
 };
-const _hoisted_45 = ["stroke-dasharray"];
-const _hoisted_46 = { class: "vs-chart-note" };
-const _hoisted_47 = { class: "text-caption text-medium-emphasis" };
+const _hoisted_47 = ["stroke-dasharray"];
+const _hoisted_48 = { class: "vs-chart-note" };
+const _hoisted_49 = { class: "text-caption text-medium-emphasis" };
 
 
 const _sfc_main = {
@@ -281,9 +286,9 @@ return (_ctx, _cache) => {
   const _component_VChip = __mf_19("VChip");
   const _component_VBtn = __mf_19("VBtn");
   const _component_VAlert = __mf_19("VAlert");
+  const _component_VIcon = __mf_19("VIcon");
   const _component_VProgressCircular = __mf_19("VProgressCircular");
   const _component_VSheet = __mf_19("VSheet");
-  const _component_VIcon = __mf_19("VIcon");
   const _component_VTable = __mf_19("VTable");
   const _component_VListItem = __mf_19("VListItem");
   const _component_VList = __mf_19("VList");
@@ -363,27 +368,35 @@ return (_ctx, _cache) => {
           __mf_14(_component_VSheet, { class: "vs-card vs-hero pa-4" }, {
             default: __mf_20(() => [
               __mf_12("div", _hoisted_10, [
-                _cache[4] || (_cache[4] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "电源状态", -1)),
-                __mf_12("h2", _hoisted_11, __mf_6(status.value.label), 1),
-                __mf_12("p", _hoisted_12, __mf_6(target.value) + " / " + __mf_6(monitor.value.name || '--') + " · " + __mf_6(__mf_3(shortTime)(snapshot.value?.checked_at)), 1),
-                (snapshot.value && !monitor.value.name)
-                  ? (__mf_17(), __mf_11("p", _hoisted_13, "未配置 UPS 标识"))
-                  : __mf_10("", true),
-                (snapshot.value && !state.value)
-                  ? (__mf_17(), __mf_11("p", _hoisted_14, "请前往配置页填写 NUT 地址，启用插件后等待首次采样。"))
-                  : __mf_10("", true)
+                __mf_12("div", _hoisted_11, [
+                  __mf_14(_component_VIcon, {
+                    icon: "mdi-power-plug-outline",
+                    size: "30"
+                  })
+                ]),
+                __mf_12("div", _hoisted_12, [
+                  _cache[4] || (_cache[4] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "电源状态", -1)),
+                  __mf_12("h2", _hoisted_13, __mf_6(status.value.label), 1),
+                  __mf_12("p", _hoisted_14, __mf_6(target.value) + " / " + __mf_6(monitor.value.name || '--') + " · " + __mf_6(__mf_3(shortTime)(snapshot.value?.checked_at)), 1),
+                  (snapshot.value && !monitor.value.name)
+                    ? (__mf_17(), __mf_11("p", _hoisted_15, "未配置 UPS 标识"))
+                    : __mf_10("", true),
+                  (snapshot.value && !state.value)
+                    ? (__mf_17(), __mf_11("p", _hoisted_16, "请前往配置页填写 NUT 地址，启用插件后等待首次采样。"))
+                    : __mf_10("", true)
+                ])
               ]),
-              __mf_12("div", _hoisted_15, [
+              __mf_12("div", _hoisted_17, [
                 __mf_14(_component_VProgressCircular, {
                   class: "vs-ring",
                   "model-value": charge.value ?? 0,
-                  size: 110,
-                  width: 10,
+                  size: 132,
+                  width: 12,
                   color: "primary",
                   "aria-label": `电池电量 ${charge.value === null ? '未知' : Math.round(charge.value) + '%'}`
                 }, {
                   default: __mf_20(() => [
-                    __mf_12("span", _hoisted_16, __mf_6(charge.value === null ? '--' : Math.round(charge.value) + '%'), 1)
+                    __mf_12("span", _hoisted_18, __mf_6(charge.value === null ? '--' : Math.round(charge.value) + '%'), 1)
                   ]),
                   _: 1
                 }, 8, ["model-value", "aria-label"]),
@@ -394,7 +407,7 @@ return (_ctx, _cache) => {
           }),
           __mf_14(_component_VSheet, { class: "vs-card vs-conn pa-3" }, {
             default: __mf_20(() => [
-              __mf_12("h2", _hoisted_17, [
+              __mf_12("h2", _hoisted_19, [
                 __mf_14(_component_VIcon, {
                   icon: "mdi-lan-connect",
                   size: "20",
@@ -432,24 +445,24 @@ return (_ctx, _cache) => {
             ]),
             _: 1
           }),
-          __mf_12("div", _hoisted_18, [
+          __mf_12("div", _hoisted_20, [
             (__mf_17(true), __mf_11(__mf_7, null, __mf_18(cards.value, ([label, value, unit, icon]) => {
               return (__mf_17(), __mf_9(_component_VSheet, {
                 key: label,
                 class: "vs-card vs-metric pa-3"
               }, {
                 default: __mf_20(() => [
-                  __mf_12("div", _hoisted_19, [
+                  __mf_12("div", _hoisted_21, [
                     __mf_14(_component_VIcon, {
                       icon: icon,
                       size: "20",
                       "aria-hidden": "true"
                     }, null, 8, ["icon"]),
-                    __mf_12("span", _hoisted_20, __mf_6(label), 1)
+                    __mf_12("span", _hoisted_22, __mf_6(label), 1)
                   ]),
-                  __mf_12("strong", _hoisted_21, [
+                  __mf_12("strong", _hoisted_23, [
                     __mf_13(__mf_6(value), 1),
-                    __mf_12("span", _hoisted_22, __mf_6(unit), 1)
+                    __mf_12("span", _hoisted_24, __mf_6(unit), 1)
                   ])
                 ]),
                 _: 2
@@ -458,8 +471,8 @@ return (_ctx, _cache) => {
           ]),
           __mf_14(_component_VSheet, { class: "vs-card vs-events-card pa-3" }, {
             default: __mf_20(() => [
-              __mf_12("div", _hoisted_23, [
-                __mf_12("h2", _hoisted_24, [
+              __mf_12("div", _hoisted_25, [
+                __mf_12("h2", _hoisted_26, [
                   __mf_14(_component_VIcon, {
                     icon: "mdi-history",
                     size: "20",
@@ -468,10 +481,10 @@ return (_ctx, _cache) => {
                   }),
                   _cache[11] || (_cache[11] = __mf_13("最近事件", -1))
                 ]),
-                __mf_12("span", _hoisted_25, "最近 " + __mf_6(events.value.length) + " 条", 1)
+                __mf_12("span", _hoisted_27, "最近 " + __mf_6(events.value.length) + " 条", 1)
               ]),
               (!events.value.length)
-                ? (__mf_17(), __mf_11("p", _hoisted_26, "暂无事件"))
+                ? (__mf_17(), __mf_11("p", _hoisted_28, "暂无事件"))
                 : (__mf_17(), __mf_9(_component_VList, {
                     key: 1,
                     density: "compact",
@@ -493,11 +506,11 @@ return (_ctx, _cache) => {
                             }, null, 8, ["icon", "color", "aria-label"])
                           ]),
                           default: __mf_20(() => [
-                            __mf_12("div", _hoisted_27, [
-                              __mf_12("span", _hoisted_28, __mf_6(event.title), 1),
-                              __mf_12("time", _hoisted_29, __mf_6(__mf_3(shortTime)(event.created_at)), 1)
+                            __mf_12("div", _hoisted_29, [
+                              __mf_12("span", _hoisted_30, __mf_6(event.title), 1),
+                              __mf_12("time", _hoisted_31, __mf_6(__mf_3(shortTime)(event.created_at)), 1)
                             ]),
-                            __mf_12("p", _hoisted_30, __mf_6(event.body), 1)
+                            __mf_12("p", _hoisted_32, __mf_6(event.body), 1)
                           ]),
                           _: 2
                         }, 1024))
@@ -511,8 +524,8 @@ return (_ctx, _cache) => {
         ]),
         __mf_14(_component_VSheet, { class: "vs-card vs-trend pa-4" }, {
           default: __mf_20(() => [
-            __mf_12("div", _hoisted_31, [
-              __mf_12("h2", _hoisted_32, [
+            __mf_12("div", _hoisted_33, [
+              __mf_12("h2", _hoisted_34, [
                 __mf_14(_component_VIcon, {
                   icon: "mdi-chart-line",
                   size: "20",
@@ -520,7 +533,7 @@ return (_ctx, _cache) => {
                   "aria-hidden": "true"
                 }),
                 _cache[12] || (_cache[12] = __mf_13("趋势 ", -1)),
-                __mf_12("span", _hoisted_33, "（最近 " + __mf_6(samples.value.length) + " 条采样）", 1)
+                __mf_12("span", _hoisted_35, "（最近 " + __mf_6(samples.value.length) + " 条采样）", 1)
               ])
             ]),
             (!chartEmpty.value)
@@ -548,12 +561,12 @@ return (_ctx, _cache) => {
                             __mf_12("polygon", {
                               points: area(points),
                               class: "vs-chart-area"
-                            }, null, 8, _hoisted_35),
+                            }, null, 8, _hoisted_37),
                             __mf_12("polyline", {
                               points: points,
                               class: "vs-chart-line",
                               style: __mf_5(item.dash ? { strokeDasharray: item.dash } : null)
-                            }, null, 12, _hoisted_36),
+                            }, null, 12, _hoisted_38),
                             (samples.value.length < 80)
                               ? (__mf_17(true), __mf_11(__mf_7, { key: 0 }, __mf_18(points.split(' '), (point) => {
                                   return (__mf_17(), __mf_11("circle", {
@@ -562,7 +575,7 @@ return (_ctx, _cache) => {
                                     cy: point.split(',')[1],
                                     r: "2.5",
                                     fill: "currentColor"
-                                  }, null, 8, _hoisted_37))
+                                  }, null, 8, _hoisted_39))
                                 }), 128))
                               : __mf_10("", true)
                           ], 64))
@@ -577,7 +590,7 @@ return (_ctx, _cache) => {
                             y1: "6",
                             y2: "204",
                             class: "vs-chart-cursor"
-                          }, null, 8, _hoisted_38),
+                          }, null, 8, _hoisted_40),
                           (__mf_17(true), __mf_11(__mf_7, null, __mf_18(hoverPoint.value.markers, (marker) => {
                             return (__mf_17(), __mf_11("circle", {
                               key: marker.key,
@@ -586,11 +599,11 @@ return (_ctx, _cache) => {
                               r: "4.5",
                               class: __mf_4(`vs-tone-${marker.tone}`),
                               fill: "currentColor"
-                            }, null, 10, _hoisted_39))
+                            }, null, 10, _hoisted_41))
                           }), 128))
                         ], 64))
                       : __mf_10("", true)
-                  ], 8, _hoisted_34)),
+                  ], 8, _hoisted_36)),
                   (hoverPoint.value)
                     ? (__mf_17(), __mf_11("div", {
                         key: 0,
@@ -598,7 +611,7 @@ return (_ctx, _cache) => {
                         style: __mf_5({ left: hoverPoint.value.left + '%' }),
                         role: "status"
                       }, [
-                        __mf_12("div", _hoisted_40, __mf_6(hoverPoint.value.time), 1),
+                        __mf_12("div", _hoisted_42, __mf_6(hoverPoint.value.time), 1),
                         (__mf_17(true), __mf_11(__mf_7, null, __mf_18(hoverPoint.value.values, (value) => {
                           return (__mf_17(), __mf_11("div", {
                             key: value.key,
@@ -613,33 +626,33 @@ return (_ctx, _cache) => {
                       ], 4))
                     : __mf_10("", true)
                 ], 32))
-              : (__mf_17(), __mf_11("p", _hoisted_41, "在设置页勾选要显示的变量，启用插件并完成采样后显示。")),
-            __mf_12("div", _hoisted_42, [
-              __mf_12("div", _hoisted_43, [
+              : (__mf_17(), __mf_11("p", _hoisted_43, "在设置页勾选要显示的变量，启用插件并完成采样后显示。")),
+            __mf_12("div", _hoisted_44, [
+              __mf_12("div", _hoisted_45, [
                 (__mf_17(true), __mf_11(__mf_7, null, __mf_18(selectedMetrics.value, (item) => {
                   return (__mf_17(), __mf_11("span", {
                     key: item.key,
                     class: __mf_4(["vs-legend-item", `vs-tone-${item.tone}`])
                   }, [
-                    (__mf_17(), __mf_11("svg", _hoisted_44, [
+                    (__mf_17(), __mf_11("svg", _hoisted_46, [
                       __mf_12("line", {
                         x1: "1",
                         y1: "3",
                         x2: "21",
                         y2: "3",
                         "stroke-dasharray": item.dash || null
-                      }, null, 8, _hoisted_45)
+                      }, null, 8, _hoisted_47)
                     ])),
                     __mf_13(" " + __mf_6(item.label) + " (" + __mf_6(item.unit) + ") ", 1)
                   ], 2))
                 }), 128))
               ]),
-              __mf_12("span", _hoisted_46, "各变量按自身量程归一化 · " + __mf_6(__mf_3(shortTime)(samples.value[0]?.created_at)) + " — " + __mf_6(__mf_3(shortTime)(samples.value.at(-1)?.created_at)), 1)
+              __mf_12("span", _hoisted_48, "各变量按自身量程归一化 · " + __mf_6(__mf_3(shortTime)(samples.value[0]?.created_at)) + " — " + __mf_6(__mf_3(shortTime)(samples.value.at(-1)?.created_at)), 1)
             ])
           ]),
           _: 1
         }),
-        __mf_12("footer", _hoisted_47, "更新于 " + __mf_6(__mf_3(formatTime)(snapshot.value?.checked_at)) + " · " + __mf_6(snapshot.value?.page_refresh_seconds === 0 ? '自动刷新已关闭' : `每 ${snapshot.value?.page_refresh_seconds ?? 15} 秒刷新`) + " · 保留 " + __mf_6(snapshot.value?.retention_days ?? 30) + " 天采样", 1)
+        __mf_12("footer", _hoisted_49, "更新于 " + __mf_6(__mf_3(formatTime)(snapshot.value?.checked_at)) + " · " + __mf_6(snapshot.value?.page_refresh_seconds === 0 ? '自动刷新已关闭' : `每 ${snapshot.value?.page_refresh_seconds ?? 15} 秒刷新`) + " · 保留 " + __mf_6(snapshot.value?.retention_days ?? 30) + " 天采样", 1)
       ])
     ])
   ], 8, _hoisted_1))
@@ -647,6 +660,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-d391a6f6"]]);
+const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-372f67f1"]]);
 
 export { Page as default };
