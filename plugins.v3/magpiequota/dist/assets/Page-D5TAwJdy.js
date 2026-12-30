@@ -404,20 +404,15 @@ return (_ctx, _cache) => {
       ]),
       __mf_12("div", _hoisted_6, [
         __mf_14(_component_VBtn, {
-          class: "mq-primary mq-refresh-btn",
+          class: "mq-btn-grad mq-refresh-btn",
           size: "small",
           variant: "tonal",
           color: "primary",
-          "prepend-icon": "mdi-refresh",
+          icon: "mdi-refresh",
           loading: refreshing.value,
           "aria-label": "立即巡检",
           onClick: refresh
-        }, {
-          default: __mf_21(() => [...(_cache[5] || (_cache[5] = [
-            __mf_12("span", { class: "mq-btn-label" }, "立即巡检", -1)
-          ]))]),
-          _: 1
-        }, 8, ["loading"]),
+        }, null, 8, ["loading"]),
         __mf_14(_component_VBtn, {
           size: "small",
           variant: "tonal",
@@ -476,7 +471,7 @@ return (_ctx, _cache) => {
                 loading: loading.value,
                 onClick: load
               }, {
-                default: __mf_21(() => [...(_cache[6] || (_cache[6] = [
+                default: __mf_21(() => [...(_cache[5] || (_cache[5] = [
                   __mf_13("重试", -1)
                 ]))]),
                 _: 1
@@ -496,7 +491,7 @@ return (_ctx, _cache) => {
               class: "mq-metric__icon"
             }),
             __mf_12("div", null, [
-              _cache[7] || (_cache[7] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "账号数", -1)),
+              _cache[6] || (_cache[6] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "账号数", -1)),
               __mf_12("strong", _hoisted_13, __mf_6(summary.value.accountCount), 1)
             ])
           ]),
@@ -509,7 +504,7 @@ return (_ctx, _cache) => {
               class: "mq-metric__icon"
             }),
             __mf_12("div", null, [
-              _cache[8] || (_cache[8] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "监控窗口", -1)),
+              _cache[7] || (_cache[7] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "监控窗口", -1)),
               __mf_12("strong", _hoisted_14, __mf_6(summary.value.watchedCount), 1)
             ])
           ]),
@@ -523,7 +518,7 @@ return (_ctx, _cache) => {
               class: "mq-metric__icon"
             }, null, 8, ["icon", "color"]),
             __mf_12("div", null, [
-              _cache[9] || (_cache[9] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "低于阈值", -1)),
+              _cache[8] || (_cache[8] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "低于阈值", -1)),
               __mf_12("strong", {
                 class: __mf_4(["text-h6", summary.value.lowCount ? 'text-error' : 'text-success'])
               }, __mf_6(summary.value.lowCount), 3)
@@ -538,7 +533,7 @@ return (_ctx, _cache) => {
               class: "mq-metric__icon"
             }),
             __mf_12("div", null, [
-              _cache[10] || (_cache[10] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "最低剩余", -1)),
+              _cache[9] || (_cache[9] = __mf_12("div", { class: "text-caption text-medium-emphasis" }, "最低剩余", -1)),
               __mf_12("strong", _hoisted_15, __mf_6(summary.value.lowest === null ? '—' : `${summary.value.lowest}%`), 1)
             ])
           ]),
@@ -558,7 +553,7 @@ return (_ctx, _cache) => {
                       icon: "mdi-chart-donut",
                       size: "18"
                     }),
-                    _cache[11] || (_cache[11] = __mf_13("合计剩余", -1))
+                    _cache[10] || (_cache[10] = __mf_13("合计剩余", -1))
                   ]))
                 : __mf_10("", true),
               (__mf_17(true), __mf_11(__mf_7, null, __mf_18(totalGroups.value, (group) => {
@@ -604,7 +599,7 @@ return (_ctx, _cache) => {
               icon: "mdi-account-multiple-outline",
               size: "18"
             }),
-            _cache[12] || (_cache[12] = __mf_13("账号 ", -1)),
+            _cache[11] || (_cache[11] = __mf_13("账号 ", -1)),
             __mf_12("span", _hoisted_23, __mf_6(accounts.value.length) + " 个", 1)
           ]),
           (!accounts.value.length && !loading.value)
@@ -613,20 +608,17 @@ return (_ctx, _cache) => {
                   icon: "mdi-gauge-empty",
                   size: "48"
                 }),
-                _cache[14] || (_cache[14] = __mf_12("p", null, "没有读取到账号额度，请检查网关地址与 API Key。", -1)),
+                _cache[12] || (_cache[12] = __mf_12("p", null, "没有读取到账号额度，请检查网关地址与 API Key。", -1)),
                 __mf_14(_component_VBtn, {
+                  class: "mq-btn-grad",
                   size: "small",
                   variant: "tonal",
                   color: "primary",
-                  "prepend-icon": "mdi-refresh",
+                  icon: "mdi-refresh",
                   loading: refreshing.value,
+                  "aria-label": "立即巡检",
                   onClick: refresh
-                }, {
-                  default: __mf_21(() => [...(_cache[13] || (_cache[13] = [
-                    __mf_13("立即巡检", -1)
-                  ]))]),
-                  _: 1
-                }, 8, ["loading"])
+                }, null, 8, ["loading"])
               ]))
             : __mf_10("", true),
           __mf_12("div", _hoisted_25, [
@@ -747,7 +739,7 @@ return (_ctx, _cache) => {
                                 variant: "tonal",
                                 color: "primary"
                               }, {
-                                default: __mf_21(() => [...(_cache[15] || (_cache[15] = [
+                                default: __mf_21(() => [...(_cache[13] || (_cache[13] = [
                                   __mf_13("当前账号", -1)
                                 ]))]),
                                 _: 1
@@ -759,7 +751,7 @@ return (_ctx, _cache) => {
                                 size: "small",
                                 variant: "outlined"
                               }, {
-                                default: __mf_21(() => [...(_cache[16] || (_cache[16] = [
+                                default: __mf_21(() => [...(_cache[14] || (_cache[14] = [
                                   __mf_13("未监控", -1)
                                 ]))]),
                                 _: 1
@@ -823,7 +815,7 @@ return (_ctx, _cache) => {
                                         size: "small",
                                         variant: "tonal"
                                       }, {
-                                        default: __mf_21(() => [...(_cache[17] || (_cache[17] = [
+                                        default: __mf_21(() => [...(_cache[15] || (_cache[15] = [
                                           __mf_13("监控中", -1)
                                         ]))]),
                                         _: 1
@@ -836,7 +828,7 @@ return (_ctx, _cache) => {
                                         color: "error",
                                         variant: "tonal"
                                       }, {
-                                        default: __mf_21(() => [...(_cache[18] || (_cache[18] = [
+                                        default: __mf_21(() => [...(_cache[16] || (_cache[16] = [
                                           __mf_13("低于阈值", -1)
                                         ]))]),
                                         _: 1
@@ -900,6 +892,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-26bf945c"]]);
+const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-5b92e10e"]]);
 
 export { Page as default };

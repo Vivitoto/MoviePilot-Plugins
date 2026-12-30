@@ -67,6 +67,8 @@ const probing = __mf_2(false);
 const probeError = __mf_2('');
 const probeResult = __mf_2('');
 const testing = __mf_2(false);
+const saving = __mf_2(false);
+const notice = __mf_2({ show: false, text: '', color: 'success' });
 const testResult = __mf_2(null);
 const options = __mf_8(() => devices.value.map(device => ({ title: `${device.name} · ${device.description || device.summary?.model || 'UPS'}`, value: device.name })));
 __mf_16(async () => {
@@ -102,7 +104,6 @@ const sections = [
   ] },
 ];
 const summary = __mf_8(() => [
-  ['名称', props.initialConfig.ups_display_name || props.initialConfig.ups_name || '--'],
   ['NUT', props.initialConfig.nut_host ? `${props.initialConfig.nut_host}:${props.initialConfig.nut_port ?? '--'}` : '--'],
   ['UPS', props.initialConfig.ups_name || '--'],
   ['轮询', props.initialConfig.poll_interval_seconds != null ? `${props.initialConfig.poll_interval_seconds} 秒` : '--'],
@@ -132,7 +133,7 @@ async function testNotify() {
   finally { testing.value = false; }
 }
 
-function save() {
+async function save() {
   const values = { ...config.value };
   for (const [key, fallback] of Object.entries(DEFAULTS)) {
     if (typeof fallback === 'number') {
@@ -142,7 +143,20 @@ function save() {
   }
   if (Array.isArray(values.notify_thresholds)) values.notify_thresholds = values.notify_thresholds.join(',');
   if (Array.isArray(values.chart_metrics)) values.chart_metrics = values.chart_metrics.join(',');
-  emit('save', values);
+  if (!props.api?.put) {
+    emit('save', values);
+    return
+  }
+  saving.value = true;
+  try {
+    await props.api.put(`plugin/${props.pluginId}`, values);
+    emit('saved', values);
+    notice.value = { show: true, text: '配置已保存', color: 'success' };
+  } catch (err) {
+    notice.value = { show: true, text: `保存失败：${errorText(err) || '请求失败'}`, color: 'error' };
+  } finally {
+    saving.value = false;
+  }
 }
 
 return (_ctx, _cache) => {
@@ -155,6 +169,7 @@ return (_ctx, _cache) => {
   const _component_VCol = __mf_19("VCol");
   const _component_VRow = __mf_19("VRow");
   const _component_VCombobox = __mf_19("VCombobox");
+  const _component_VSnackbar = __mf_19("VSnackbar");
 
   return (__mf_17(), __mf_11("form", {
     class: "vs-config",
@@ -162,7 +177,7 @@ return (_ctx, _cache) => {
   }, [
     __mf_12("div", _hoisted_1, [
       __mf_12("header", _hoisted_2, [
-        _cache[9] || (_cache[9] = __mf_12("div", { class: "vs-head-title" }, [
+        _cache[10] || (_cache[10] = __mf_12("div", { class: "vs-head-title" }, [
           __mf_12("div", { class: "vs-kicker" }, "UPS MONITOR"),
           __mf_12("h1", { class: "text-h5" }, "监控设置")
         ], -1)),
@@ -185,23 +200,25 @@ return (_ctx, _cache) => {
             type: "button",
             onClick: _cache[1] || (_cache[1] = $event => (emit('switch')))
           }, {
-            default: __mf_20(() => [...(_cache[7] || (_cache[7] = [
+            default: __mf_20(() => [...(_cache[8] || (_cache[8] = [
               __mf_13("查看监控", -1)
             ]))]),
             _: 1
           }),
           __mf_14(_component_VBtn, {
+            class: "vs-btn-grad",
             color: "primary",
             variant: "tonal",
             size: "small",
             "prepend-icon": "mdi-content-save-outline",
-            type: "submit"
+            type: "submit",
+            loading: saving.value
           }, {
-            default: __mf_20(() => [...(_cache[8] || (_cache[8] = [
+            default: __mf_20(() => [...(_cache[9] || (_cache[9] = [
               __mf_13("保存", -1)
             ]))]),
             _: 1
-          }),
+          }, 8, ["loading"]),
           __mf_14(_component_VBtn, {
             color: "error",
             variant: "flat",
@@ -320,7 +337,7 @@ return (_ctx, _cache) => {
                               loading: probing.value,
                               onClick: discover
                             }, {
-                              default: __mf_20(() => [...(_cache[10] || (_cache[10] = [
+                              default: __mf_20(() => [...(_cache[11] || (_cache[11] = [
                                 __mf_13("探测 UPS", -1)
                               ]))]),
                               _: 1
@@ -482,7 +499,7 @@ return (_ctx, _cache) => {
                         loading: testing.value,
                         onClick: testNotify
                       }, {
-                        default: __mf_20(() => [...(_cache[11] || (_cache[11] = [
+                        default: __mf_20(() => [...(_cache[12] || (_cache[12] = [
                           __mf_13("发送测试通知", -1)
                         ]))]),
                         _: 1
@@ -502,12 +519,26 @@ return (_ctx, _cache) => {
           _: 1
         })
       ])
-    ])
+    ]),
+    __mf_14(_component_VSnackbar, {
+      modelValue: notice.value.show,
+      "onUpdate:modelValue": _cache[7] || (_cache[7] = $event => ((notice.value.show) = $event)),
+      timeout: 2400,
+      color: notice.value.color,
+      location: "bottom",
+      variant: "tonal",
+      class: "vs-snackbar"
+    }, {
+      default: __mf_20(() => [
+        __mf_13(__mf_6(notice.value.text), 1)
+      ]),
+      _: 1
+    }, 8, ["modelValue", "color"])
   ], 32))
 }
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-b392b82d"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-de9f6fdb"]]);
 
 export { Config as default };

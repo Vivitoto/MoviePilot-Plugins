@@ -1,5 +1,5 @@
 import { _ as __mf_0 } from './_plugin-vue_export-helper-BUDaL1PN.js';
-import Page from './Page-BXKl-3pb.js';
+import Page from './Page-1aHyA3f3.js';
 
 true&&(function polyfill() {
   const relList = document.createElement("link").relList;

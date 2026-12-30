@@ -36,7 +36,7 @@ const _sfc_main = {
   sourcePluginId: { type: String, default: '' },
   nativeSubscribe: { type: Function, default: null },
 },
-  emits: ['save', 'close', 'switch'],
+  emits: ['save', 'saved', 'close', 'switch'],
   setup(__props, { emit: __emit }) {
 
 const props = __props;
@@ -68,6 +68,8 @@ const probe = __mf_2({ accounts: [], windows: [], error: null });
 const probing = __mf_2(false);
 const testing = __mf_2(false);
 const testResult = __mf_2(null);
+const saving = __mf_2(false);
+const notice = __mf_2({ show: false, text: '', color: 'success' });
 
 const accountOptions = __mf_8(() =>
   (probe.value.accounts || []).map(account => ({
@@ -138,9 +140,9 @@ async function testConnection() {
   }
 }
 
-/** 保存配置，交给宿主写回插件配置。 */
-function saveConfig() {
-  emit('save', {
+/** 保存配置：写回插件配置并留在当前窗口，由宿主刷新卡片状态。 */
+async function saveConfig() {
+  const payload = {
     enabled: Boolean(config.value.enabled),
     base_url: String(config.value.base_url || '').trim(),
     api_key: String(config.value.api_key || '').trim(),
@@ -156,7 +158,21 @@ function saveConfig() {
     notify_once: Boolean(config.value.notify_once),
     cooldown_minutes: Math.max(0, Math.trunc(toNumber(config.value.cooldown_minutes, DEFAULTS.cooldown_minutes))),
     page_refresh_seconds: Math.max(0, Math.trunc(toNumber(config.value.page_refresh_seconds, DEFAULTS.page_refresh_seconds))),
-  });
+  };
+  if (!props.api?.put) {
+    emit('save', payload);
+    return
+  }
+  saving.value = true;
+  try {
+    await props.api.put(`plugin/${props.pluginId}`, payload);
+    emit('saved', payload);
+    notice.value = { show: true, text: '配置已保存', color: 'success' };
+  } catch (err) {
+    notice.value = { show: true, text: `保存失败：${errorText(err) || '请求失败'}`, color: 'error' };
+  } finally {
+    saving.value = false;
+  }
 }
 
 __mf_16(() => {
@@ -176,6 +192,7 @@ return (_ctx, _cache) => {
   const _component_VDivider = __mf_19("VDivider");
   const _component_VSelect = __mf_19("VSelect");
   const _component_VCombobox = __mf_19("VCombobox");
+  const _component_VSnackbar = __mf_19("VSnackbar");
 
   return (__mf_17(), __mf_11("div", _hoisted_1, [
     __mf_12("header", _hoisted_2, [
@@ -186,7 +203,7 @@ return (_ctx, _cache) => {
             size: "24"
           })
         ]),
-        _cache[17] || (_cache[17] = __mf_12("div", null, [
+        _cache[18] || (_cache[18] = __mf_12("div", null, [
           __mf_12("div", { class: "mq-eyebrow" }, "MAGPIE QUOTA"),
           __mf_12("h1", { class: "text-h5" }, "Magpie 额度监控 设置")
         ], -1))
@@ -207,24 +224,25 @@ return (_ctx, _cache) => {
           "prepend-icon": "mdi-gauge",
           onClick: _cache[1] || (_cache[1] = () => emit('switch'))
         }, {
-          default: __mf_21(() => [...(_cache[18] || (_cache[18] = [
+          default: __mf_21(() => [...(_cache[19] || (_cache[19] = [
             __mf_13("查看额度", -1)
           ]))]),
           _: 1
         }),
         __mf_14(_component_VBtn, {
-          class: "mq-primary",
+          class: "mq-btn-grad",
           size: "small",
           variant: "tonal",
           color: "primary",
           "prepend-icon": "mdi-content-save-outline",
+          loading: saving.value,
           onClick: saveConfig
         }, {
-          default: __mf_21(() => [...(_cache[19] || (_cache[19] = [
+          default: __mf_21(() => [...(_cache[20] || (_cache[20] = [
             __mf_13("保存", -1)
           ]))]),
           _: 1
-        }),
+        }, 8, ["loading"]),
         __mf_14(_component_VBtn, {
           size: "small",
           variant: "flat",
@@ -242,20 +260,16 @@ return (_ctx, _cache) => {
         "aria-label": "当前表单摘要"
       }, {
         default: __mf_21(() => [
-          _cache[23] || (_cache[23] = __mf_12("div", null, [
-            __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "名称"),
-            __mf_12("dd", null, "Magpie 额度监控")
-          ], -1)),
           __mf_12("div", null, [
-            _cache[20] || (_cache[20] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "网关", -1)),
+            _cache[21] || (_cache[21] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "网关", -1)),
             __mf_12("dd", null, __mf_6(config.value.base_url || '未配置'), 1)
           ]),
           __mf_12("div", null, [
-            _cache[21] || (_cache[21] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "阈值", -1)),
+            _cache[22] || (_cache[22] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "阈值", -1)),
             __mf_12("dd", null, "剩余 ≤ " + __mf_6(config.value.threshold) + __mf_6(config.value.threshold_mode === 'percent' ? '%' : '（绝对值）'), 1)
           ]),
           __mf_12("div", null, [
-            _cache[22] || (_cache[22] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "刷新间隔", -1)),
+            _cache[23] || (_cache[23] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "刷新间隔", -1)),
             __mf_12("dd", null, __mf_6(Number(config.value.page_refresh_seconds) ? `${config.value.page_refresh_seconds} 秒` : '已关闭自动刷新'), 1)
           ])
         ]),
@@ -631,12 +645,25 @@ return (_ctx, _cache) => {
         _: 1
       }),
       _cache[32] || (_cache[32] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "测试与探测使用当前表单里的网关地址和密钥，不会改动已保存配置。", -1))
-    ])
+    ]),
+    __mf_14(_component_VSnackbar, {
+      modelValue: notice.value.show,
+      "onUpdate:modelValue": _cache[17] || (_cache[17] = $event => ((notice.value.show) = $event)),
+      timeout: 2400,
+      color: notice.value.color,
+      location: "bottom",
+      variant: "tonal"
+    }, {
+      default: __mf_21(() => [
+        __mf_13(__mf_6(notice.value.text), 1)
+      ]),
+      _: 1
+    }, 8, ["modelValue", "color"])
   ]))
 }
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-ead4c7cc"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-095caf77"]]);
 
 export { Config as default };

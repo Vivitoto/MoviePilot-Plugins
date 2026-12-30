@@ -319,25 +319,22 @@ return (_ctx, _cache) => {
         ]),
         __mf_12("div", _hoisted_7, [
           __mf_14(_component_VBtn, {
+            class: "vs-btn-grad",
             color: "primary",
             variant: "tonal",
-            icon: "mdi-refresh",
             size: "small",
+            icon: "mdi-refresh",
             loading: loading.value,
-            "aria-label": "刷新 UPS 状态",
+            "aria-label": "立即巡检",
             onClick: load
           }, null, 8, ["loading"]),
           __mf_14(_component_VBtn, {
             color: "primary",
             variant: "tonal",
-            "prepend-icon": "mdi-cog-outline",
+            icon: "mdi-cog-outline",
             size: "small",
+            "aria-label": "配置",
             onClick: _cache[0] || (_cache[0] = $event => (emit('switch')))
-          }, {
-            default: __mf_20(() => [...(_cache[3] || (_cache[3] = [
-              __mf_13("配置", -1)
-            ]))]),
-            _: 1
           }),
           __mf_14(_component_VBtn, {
             color: "error",
@@ -375,7 +372,7 @@ return (_ctx, _cache) => {
                   })
                 ]),
                 __mf_12("div", _hoisted_12, [
-                  _cache[4] || (_cache[4] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "电源状态", -1)),
+                  _cache[3] || (_cache[3] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "电源状态", -1)),
                   __mf_12("h2", _hoisted_13, __mf_6(status.value.label), 1),
                   __mf_12("p", _hoisted_14, __mf_6(target.value) + " / " + __mf_6(monitor.value.name || '--') + " · " + __mf_6(__mf_3(shortTime)(snapshot.value?.checked_at)), 1),
                   (snapshot.value && !monitor.value.name)
@@ -400,7 +397,7 @@ return (_ctx, _cache) => {
                   ]),
                   _: 1
                 }, 8, ["model-value", "aria-label"]),
-                _cache[5] || (_cache[5] = __mf_12("div", { class: "text-caption text-medium-emphasis mt-2" }, "电池电量", -1))
+                _cache[4] || (_cache[4] = __mf_12("div", { class: "text-caption text-medium-emphasis mt-2" }, "电池电量", -1))
               ])
             ]),
             _: 1
@@ -414,7 +411,7 @@ return (_ctx, _cache) => {
                   class: "mr-1",
                   "aria-hidden": "true"
                 }),
-                _cache[6] || (_cache[6] = __mf_13("连接", -1))
+                _cache[5] || (_cache[5] = __mf_13("连接", -1))
               ]),
               __mf_14(_component_VTable, {
                 density: "compact",
@@ -423,19 +420,19 @@ return (_ctx, _cache) => {
                 default: __mf_20(() => [
                   __mf_12("tbody", null, [
                     __mf_12("tr", null, [
-                      _cache[7] || (_cache[7] = __mf_12("th", { scope: "row" }, "NUT", -1)),
+                      _cache[6] || (_cache[6] = __mf_12("th", { scope: "row" }, "NUT", -1)),
                       __mf_12("td", null, __mf_6(target.value), 1)
                     ]),
                     __mf_12("tr", null, [
-                      _cache[8] || (_cache[8] = __mf_12("th", { scope: "row" }, "UPS", -1)),
+                      _cache[7] || (_cache[7] = __mf_12("th", { scope: "row" }, "UPS", -1)),
                       __mf_12("td", null, __mf_6(monitor.value.name || '--'), 1)
                     ]),
                     __mf_12("tr", null, [
-                      _cache[9] || (_cache[9] = __mf_12("th", { scope: "row" }, "驱动", -1)),
+                      _cache[8] || (_cache[8] = __mf_12("th", { scope: "row" }, "驱动", -1)),
                       __mf_12("td", null, __mf_6(state.value?.vars?.['driver.version'] || '--'), 1)
                     ]),
                     __mf_12("tr", null, [
-                      _cache[10] || (_cache[10] = __mf_12("th", { scope: "row" }, "更新", -1)),
+                      _cache[9] || (_cache[9] = __mf_12("th", { scope: "row" }, "更新", -1)),
                       __mf_12("td", null, __mf_6(__mf_3(shortTime)(snapshot.value?.checked_at)), 1)
                     ])
                   ])
@@ -479,7 +476,7 @@ return (_ctx, _cache) => {
                     class: "mr-1",
                     "aria-hidden": "true"
                   }),
-                  _cache[11] || (_cache[11] = __mf_13("最近事件", -1))
+                  _cache[10] || (_cache[10] = __mf_13("最近事件", -1))
                 ]),
                 __mf_12("span", _hoisted_27, "最近 " + __mf_6(events.value.length) + " 条", 1)
               ]),
@@ -532,7 +529,7 @@ return (_ctx, _cache) => {
                   class: "mr-1",
                   "aria-hidden": "true"
                 }),
-                _cache[12] || (_cache[12] = __mf_13("趋势 ", -1)),
+                _cache[11] || (_cache[11] = __mf_13("趋势 ", -1)),
                 __mf_12("span", _hoisted_35, "（最近 " + __mf_6(samples.value.length) + " 条采样）", 1)
               ])
             ]),
@@ -660,6 +657,6 @@ return (_ctx, _cache) => {
 }
 
 };
-const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-372f67f1"]]);
+const Page = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-f2babcd9"]]);
 
 export { Page as default };
