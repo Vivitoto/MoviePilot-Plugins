@@ -75,6 +75,27 @@
 }
 .mq-root[data-v-5b92e10e] .v-btn.v-btn--variant-tonal { background: var(--mq-grad-soft) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .16) !important;
 }
+html[data-theme] .mq-root[data-v-5b92e10e] .v-btn.v-btn--variant-tonal:not(.mq-btn-grad).text-primary,
+html[data-theme] .mq-root[data-v-5b92e10e] .v-btn.v-btn--variant-tonal:not(.mq-btn-grad) { background: var(--mq-grad-soft) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .16) !important; border-color: rgba(var(--mq-ink), .28) !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-btn.v-btn--variant-tonal .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-btn.mq-btn-grad { background: var(--mq-grad-strong) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-btn.mq-btn-grad .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-chip.mq-primary { background: linear-gradient(135deg, rgba(var(--mq-ink), .16), rgba(var(--mq-ink), .05)) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .18) !important; border-color: rgba(var(--mq-ink), .28) !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-switch .v-switch__track { background-color: rgb(var(--mq-ink)) !important; opacity: 1 !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-switch .v-switch__thumb { color: rgb(var(--mq-ink)) !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-switch .v-label { color: inherit !important;
+}
+html[data-theme] .mq-root[data-v-5b92e10e] .v-progress-linear .v-progress-linear__determinate,
+html[data-theme] .mq-root[data-v-5b92e10e] .v-progress-linear .v-progress-linear__indeterminate .long,
+html[data-theme] .mq-root[data-v-5b92e10e] .v-progress-linear .v-progress-linear__indeterminate .short { background: rgb(var(--mq-ink)) !important;
+}
 .mq-root[data-v-5b92e10e] .v-btn.mq-btn-grad { background: var(--mq-grad-strong) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
 }
 .v-theme--dark .mq-root[data-v-5b92e10e] .v-btn.mq-btn-grad, .mq-root.v-theme--dark[data-v-5b92e10e] .v-btn.mq-btn-grad { color: #111827 !important;

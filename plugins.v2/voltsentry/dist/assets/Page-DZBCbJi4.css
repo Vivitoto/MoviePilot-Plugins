@@ -54,6 +54,36 @@
 }
 [data-v-f2babcd9] .v-sheet--rounded { border-radius: 14px;
 }
+/* 覆盖宿主对 primary 按钮与开关的强制着色（宿主用 html[data-theme] 前缀 + !important，需要更高优先级） */
+html[data-theme] .vs-page[data-v-f2babcd9] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad).text-primary,
+html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad).text-primary,
+html[data-theme] .vs-page[data-v-f2babcd9] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad),
+html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad) {
+  background: var(--vs-grad-soft) !important;
+  color: rgb(var(--vs-primary)) !important;
+  border-color: rgba(var(--vs-primary), .32) !important;
+}
+html[data-theme] .vs-page[data-v-f2babcd9] .v-btn.vs-btn-grad,
+html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.vs-btn-grad {
+  background: var(--vs-grad) !important;
+  color: #fff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .16) !important;
+}
+html[data-theme] .vs-page[data-v-f2babcd9] .v-btn.vs-btn-grad .v-btn__underlay,
+html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.vs-btn-grad .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .vs-page[data-v-f2babcd9] .v-btn.v-btn--variant-tonal .v-btn__underlay,
+html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.v-btn--variant-tonal .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-switch__track,
+html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-switch__track { background-color: rgb(var(--vs-primary)) !important; opacity: 1 !important;
+}
+html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-switch__thumb,
+html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-switch__thumb { color: rgb(var(--vs-primary)) !important;
+}
+html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-label,
+html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-label { color: inherit !important;
+}
 /* 主题色渐变按钮：主操作用实色渐变，其余 tonal 用浅色渐变 */
 [data-v-f2babcd9] .v-btn.v-btn--variant-tonal { background: var(--vs-grad-soft) !important; color: rgb(var(--vs-primary)) !important;
 }
