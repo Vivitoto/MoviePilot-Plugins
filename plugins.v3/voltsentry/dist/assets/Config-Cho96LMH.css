@@ -1,0 +1,159 @@
+.vs-page[data-v-fc0b1eee], .vs-config[data-v-fc0b1eee] {
+  position: relative;
+  --vs-primary: 21, 128, 61;
+  --vs-grad: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+  --vs-grad-soft: linear-gradient(135deg, rgba(21, 128, 61, .18) 0%, rgba(34, 197, 94, .05) 100%);
+  --v-theme-primary: var(--vs-primary) !important;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 85dvh;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  background-color: rgb(var(--v-theme-background));
+  background-image: radial-gradient(900px 460px at 12% -16%, #ffffff 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(158deg, #f8fcff 0%, #c6d9e8 100%);
+  color: rgb(var(--v-theme-on-surface));
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.v-theme--dark .vs-page[data-v-fc0b1eee], .v-theme--dark .vs-config[data-v-fc0b1eee],
+.vs-page.v-theme--dark[data-v-fc0b1eee], .vs-config.v-theme--dark[data-v-fc0b1eee] {
+  --vs-primary: 134, 239, 172;
+  --vs-grad: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+  --vs-grad-soft: linear-gradient(135deg, rgba(74, 222, 128, .22) 0%, rgba(74, 222, 128, .06) 100%);
+  background-image: radial-gradient(720px 400px at 12% -18%, rgba(68, 199, 183, .48) 0%, rgba(68, 199, 183, 0) 60%),
+    linear-gradient(160deg, #1c4257 0%, #03070b 100%);
+}
+[data-v-fc0b1eee] .v-theme--light,[data-v-fc0b1eee] .v-theme--dark { --v-theme-primary: var(--vs-primary);
+}
+[data-v-fc0b1eee] .v-theme--dark { --v-theme-on-primary: var(--v-theme-background);
+}
+.vs-shell[data-v-fc0b1eee] { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: 100%; min-width: 0; padding-inline: 12px; box-sizing: border-box;
+}
+.vs-head[data-v-fc0b1eee] { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-block: 12px; border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.vs-head > div[data-v-fc0b1eee] { min-width: 0;
+}
+.vs-head h1[data-v-fc0b1eee] { overflow-wrap: anywhere;
+}
+.vs-head-title[data-v-fc0b1eee] { display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.vs-kicker[data-v-fc0b1eee] { color: color-mix(in srgb, rgb(var(--v-theme-primary)) 62%, rgb(var(--v-theme-on-surface))); font-size: .6875rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
+}
+.vs-card[data-v-fc0b1eee] { background: rgba(var(--v-theme-surface), .74) !important; border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * .9)) !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .04) !important;
+}
+.v-theme--dark .vs-card[data-v-fc0b1eee], .vs-card.v-theme--dark[data-v-fc0b1eee] { background: rgba(var(--v-theme-surface), .68) !important; border-color: rgba(var(--v-border-color), calc(var(--v-border-opacity) * 1.4)) !important;
+}
+.vs-actions[data-v-fc0b1eee] { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+}
+.vs-scroll[data-v-fc0b1eee] { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 4px 16px;
+}
+.vs-scroll[data-v-fc0b1eee] > * + * { margin-top: 12px;
+}
+[data-v-fc0b1eee] .v-sheet--rounded { border-radius: 14px;
+}
+/* 覆盖宿主对 primary 按钮与开关的强制着色（宿主用 html[data-theme] 前缀 + !important，需要更高优先级） */
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad).text-primary,
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad).text-primary,
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad),
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal:not(.vs-btn-grad) {
+  background: var(--vs-grad-soft) !important;
+  color: rgb(var(--vs-primary)) !important;
+  border-color: rgba(var(--vs-primary), .32) !important;
+}
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-btn.vs-btn-grad,
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-btn.vs-btn-grad {
+  background: var(--vs-grad) !important;
+  color: #fff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .16) !important;
+}
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-btn.vs-btn-grad .v-btn__underlay,
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-btn.vs-btn-grad .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal .v-btn__underlay,
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-switch .v-selection-control--dirty .v-switch__track,
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-switch .v-selection-control--dirty .v-switch__track { background-color: rgb(var(--vs-primary)) !important; opacity: 1 !important;
+}
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-switch .v-switch__thumb,
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-switch .v-switch__thumb { background-color: rgb(var(--v-theme-surface)) !important; color: rgb(var(--vs-primary)) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .28) !important;
+}
+html[data-theme] .vs-config[data-v-fc0b1eee] .v-switch .v-label,
+html[data-theme] .vs-page[data-v-fc0b1eee] .v-switch .v-label { color: inherit !important;
+}
+/* 主题色渐变按钮：主操作用实色渐变，其余 tonal 用浅色渐变 */
+[data-v-fc0b1eee] .v-btn.v-btn--variant-tonal { background: var(--vs-grad-soft) !important; color: rgb(var(--vs-primary)) !important;
+}
+[data-v-fc0b1eee] .v-btn.vs-btn-grad { background: var(--vs-grad) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .16) !important;
+}
+[data-v-fc0b1eee] .v-btn.vs-btn-grad:hover { filter: brightness(1.06);
+}
+.vs-ring[data-v-fc0b1eee] { color: rgb(var(--vs-primary)) !important;
+}
+[data-v-fc0b1eee] .v-btn,[data-v-fc0b1eee] .v-btn.v-btn--icon { border-radius: 10px !important;
+}
+[data-v-fc0b1eee] .v-btn--icon { min-width: 44px !important; width: 44px; height: 44px;
+}
+[data-v-fc0b1eee] .v-btn { text-transform: none; letter-spacing: normal; min-height: 44px;
+}
+[data-v-fc0b1eee] .v-field { border-radius: 10px !important;
+}
+[data-v-fc0b1eee] .v-alert { border-radius: 10px !important;
+}
+[data-v-fc0b1eee] .v-field__input { min-height: 44px; padding-top: 10px !important; padding-bottom: 8px !important;
+}
+[data-v-fc0b1eee] .v-field__input .v-chip { margin-top: 2px;
+}
+[data-v-fc0b1eee] .v-field__field { --v-field-input-padding-top: 10px;
+}
+[data-v-fc0b1eee] .v-btn:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px;
+}
+@media (max-width: 768px) {
+.vs-page[data-v-fc0b1eee], .vs-config[data-v-fc0b1eee] { height: 92dvh;
+}
+}
+@media (max-width: 599px) {
+.vs-shell[data-v-fc0b1eee] { padding-inline: 10px;
+}
+.vs-head[data-v-fc0b1eee] { gap: 8px;
+}
+.vs-actions[data-v-fc0b1eee] { width: 100%;
+}
+.vs-config .vs-actions[data-v-fc0b1eee] { gap: 4px; justify-content: space-between;
+}
+.vs-config .vs-actions[data-v-fc0b1eee] .v-btn { padding-inline: 10px;
+}
+}
+@media (prefers-reduced-motion: reduce) {
+[data-v-fc0b1eee],[data-v-fc0b1eee] * { transition: none !important; animation: none !important;
+}
+}
+.vs-toast[data-v-fc0b1eee] { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; max-width: min(90%, 420px); padding: 8px 16px; border-radius: 10px; font-size: .875rem; line-height: 1.4; text-align: center; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+}
+.vs-toast.is-success[data-v-fc0b1eee] { color: rgb(var(--vs-primary)); border-color: rgba(var(--vs-primary), .35);
+}
+.vs-toast.is-error[data-v-fc0b1eee] { color: rgb(var(--v-theme-error)); border-color: rgba(var(--v-theme-error), .35);
+}
+
+.vs-summary[data-v-fc0b1eee] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+}
+.vs-summary > div[data-v-fc0b1eee] { min-width: 0; padding-inline: 12px;
+}
+.vs-summary > div + div[data-v-fc0b1eee] { border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.vs-summary dd[data-v-fc0b1eee] { margin: 2px 0 0; overflow-wrap: anywhere;
+}
+.vs-probe-result[data-v-fc0b1eee] { min-height: 48px; display: flex; align-items: center; overflow-wrap: anywhere;
+}
+.vs-actions[data-v-fc0b1eee] .v-switch { flex: 0 0 auto;
+}
+@media (max-width: 599px) {
+.vs-summary[data-v-fc0b1eee] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px;
+}
+.vs-summary > div[data-v-fc0b1eee]:nth-child(3) { border-left: 0;
+}
+}

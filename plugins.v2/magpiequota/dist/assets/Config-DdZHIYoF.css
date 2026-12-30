@@ -1,0 +1,185 @@
+.mq-root[data-v-ce0e0985] {
+  position: relative;
+  --mq-grad: linear-gradient(135deg, #111827 0%, #4b5563 55%, #d1d5db 100%);
+  --mq-ink: 17, 24, 39;
+  --mq-ink-soft: rgba(var(--mq-ink), .08);
+  --mq-on-grad: #fff;
+  --mq-grad-overlay: rgba(17, 24, 39, .58);
+  --mq-grad-strong: linear-gradient(135deg, #111827 0%, #4b5563 100%);
+  --mq-grad-soft: linear-gradient(135deg, rgba(17, 24, 39, .16) 0%, rgba(17, 24, 39, .05) 100%);
+  --mq-surface: rgba(var(--v-theme-surface), .74);
+  --mq-border: rgba(var(--v-border-color), calc(var(--v-border-opacity, .12) * .9));
+  --mq-radius-card: 14px;
+  --mq-radius-control: 10px;
+  --v-theme-primary: var(--mq-ink) !important;
+  width: 100%;
+  min-width: 0;
+  height: 85dvh;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: rgb(var(--v-theme-on-surface));
+  background: linear-gradient(160deg, #f8f9fb 0%, #e8eaee 100%);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.mq-root[data-v-ce0e0985], .mq-root[data-v-ce0e0985] * { box-sizing: border-box;
+}
+.mq-root[data-v-ce0e0985] .v-theme--light, .mq-root[data-v-ce0e0985] .v-theme--dark { --v-theme-primary: var(--mq-ink);
+}
+.v-theme--dark .mq-root[data-v-ce0e0985], .mq-root.v-theme--dark[data-v-ce0e0985] {
+  --mq-grad: linear-gradient(135deg, #f9fafb 0%, #9ca3af 55%, #374151 100%);
+  --mq-ink: 249, 250, 251;
+  --mq-on-grad: #111827;
+  --mq-grad-overlay: rgba(249, 250, 251, .72);
+  --mq-grad-strong: linear-gradient(135deg, #f9fafb 0%, #9ca3af 100%);
+  --mq-grad-soft: linear-gradient(135deg, rgba(249, 250, 251, .20) 0%, rgba(249, 250, 251, .06) 100%);
+  --mq-surface: rgba(var(--v-theme-surface), .68);
+  --mq-border: rgba(var(--v-border-color), calc(var(--v-border-opacity, .12) * 1.4));
+  background: linear-gradient(160deg, #14171d 0%, #07090c 100%);
+}
+.mq-header[data-v-ce0e0985], .mq-header__identity[data-v-ce0e0985], .mq-header__actions[data-v-ce0e0985] { display: flex; align-items: center; gap: 12px; min-width: 0;
+}
+.mq-header[data-v-ce0e0985] { position: relative; flex: 0 0 auto; width: 100%; padding: 12px 12px 10px; box-sizing: border-box; border-bottom: 1px solid var(--mq-border); justify-content: space-between; flex-wrap: wrap;
+}
+.mq-progress[data-v-ce0e0985] { position: absolute; left: 0; right: 0; bottom: 0; width: 100%;
+}
+.mq-scroll[data-v-ce0e0985] { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; width: 100%; padding: 10px 12px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;
+}
+.mq-header__identity[data-v-ce0e0985] { flex: 1 1 300px;
+}
+.mq-header__identity > div[data-v-ce0e0985]:last-child { min-width: 0;
+}
+.mq-header__actions[data-v-ce0e0985] { flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+}
+.mq-header__icon[data-v-ce0e0985] { display: grid; place-items: center; flex: 0 0 48px; height: 48px; border-radius: var(--mq-radius-card); background: linear-gradient(var(--mq-grad-overlay), var(--mq-grad-overlay)), var(--mq-grad); color: var(--mq-on-grad);
+}
+.mq-eyebrow[data-v-ce0e0985] { color: rgb(var(--mq-ink)); font-size: 11px; font-weight: 600; letter-spacing: .18em;
+}
+.mq-header h1[data-v-ce0e0985] { overflow-wrap: anywhere;
+}
+.mq-card[data-v-ce0e0985] { min-width: 0; border: 1px solid var(--mq-border) !important; border-radius: var(--mq-radius-card) !important; background: var(--mq-surface) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .04) !important;
+}
+.mq-section-title[data-v-ce0e0985] { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 16px; font-weight: 600;
+}
+.mq-root[data-v-ce0e0985] .v-btn, .mq-root[data-v-ce0e0985] .v-chip, .mq-root[data-v-ce0e0985] .v-field, .mq-root[data-v-ce0e0985] .v-alert { border-radius: var(--mq-radius-control) !important;
+}
+.mq-root[data-v-ce0e0985] .v-btn { min-height: 44px; text-transform: none; letter-spacing: normal;
+}
+.mq-root[data-v-ce0e0985] .v-btn--icon { min-width: 44px;
+}
+.mq-root[data-v-ce0e0985] .v-btn.text-primary { color: rgb(var(--mq-ink)) !important;
+}
+.mq-root[data-v-ce0e0985] .v-btn.mq-primary, .mq-root[data-v-ce0e0985] .v-chip.mq-primary { background: linear-gradient(135deg, rgba(var(--mq-ink), .16), rgba(var(--mq-ink), .05)) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .18) !important;
+}
+.mq-root[data-v-ce0e0985] .v-btn.v-btn--variant-tonal { background: var(--mq-grad-soft) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .16) !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-btn.v-btn--variant-tonal:not(.mq-btn-grad).text-primary,
+html[data-theme] .mq-root[data-v-ce0e0985] .v-btn.v-btn--variant-tonal:not(.mq-btn-grad) { background: var(--mq-grad-soft) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .16) !important; border-color: rgba(var(--mq-ink), .28) !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-btn.v-btn--variant-tonal .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-btn.mq-btn-grad { background: var(--mq-grad-strong) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-btn.mq-btn-grad .v-btn__underlay { opacity: 0 !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-chip.mq-primary { background: linear-gradient(135deg, rgba(var(--mq-ink), .16), rgba(var(--mq-ink), .05)) !important; color: rgb(var(--mq-ink)) !important; box-shadow: inset 0 0 0 1px rgba(var(--mq-ink), .18) !important; border-color: rgba(var(--mq-ink), .28) !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-switch .v-selection-control--dirty .v-switch__track { background-color: rgb(var(--mq-ink)) !important; opacity: 1 !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-switch .v-switch__thumb { background-color: rgb(var(--v-theme-surface)) !important; color: rgb(var(--mq-ink)) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .28) !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-switch .v-label { color: inherit !important;
+}
+html[data-theme] .mq-root[data-v-ce0e0985] .v-progress-linear .v-progress-linear__determinate,
+html[data-theme] .mq-root[data-v-ce0e0985] .v-progress-linear .v-progress-linear__indeterminate .long,
+html[data-theme] .mq-root[data-v-ce0e0985] .v-progress-linear .v-progress-linear__indeterminate .short { background: rgb(var(--mq-ink)) !important;
+}
+.mq-root[data-v-ce0e0985] .v-btn.mq-btn-grad { background: var(--mq-grad-strong) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .18) !important;
+}
+.v-theme--dark .mq-root[data-v-ce0e0985] .v-btn.mq-btn-grad, .mq-root.v-theme--dark[data-v-ce0e0985] .v-btn.mq-btn-grad { color: #111827 !important;
+}
+.mq-root[data-v-ce0e0985] .v-field__input { min-height: 44px; padding-top: 10px !important; padding-bottom: 8px !important;
+}
+.mq-root[data-v-ce0e0985] .v-field__field { --v-field-input-padding-top: 10px;
+}
+.mq-root[data-v-ce0e0985] .v-field__input .v-chip { margin-top: 2px; max-width: 100%;
+}
+.mq-root[data-v-ce0e0985] .v-chip__content { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.mq-root[data-v-ce0e0985] .v-btn:focus-visible, .mq-root button[data-v-ce0e0985]:focus-visible { outline: 2px solid rgb(var(--mq-ink)); outline-offset: 3px;
+}
+.mq-root[data-v-ce0e0985] .v-row > *, .mq-root[data-v-ce0e0985] .v-input { min-width: 0;
+}
+@media (max-width: 768px) {
+.mq-root[data-v-ce0e0985] { height: 92dvh;
+}
+}
+@media (max-width: 599px) {
+.mq-header[data-v-ce0e0985] { padding: 10px 12px 8px;
+}
+.mq-scroll[data-v-ce0e0985] { padding: 10px 12px 12px; gap: 10px;
+}
+.mq-header__actions[data-v-ce0e0985] { width: 100%; gap: 4px;
+}
+.mq-root[data-v-ce0e0985] .v-btn:not(.v-btn--icon) { padding-inline: 10px;
+}
+.mq-root[data-v-ce0e0985] .v-field__input { font-size: 16px;
+}
+}
+@media (prefers-reduced-motion: reduce) {
+.mq-root[data-v-ce0e0985] *, .mq-root[data-v-ce0e0985] * { transition: none !important; animation: none !important;
+}
+}
+.mq-btn-label[data-v-ce0e0985] { white-space: nowrap;
+}
+@media (max-width: 599px) {
+.mq-header .mq-refresh-btn[data-v-ce0e0985] { padding-inline: 10px;
+}
+.mq-header .mq-refresh-btn .mq-btn-label[data-v-ce0e0985] { display: none;
+}
+.mq-header .mq-refresh-btn[data-v-ce0e0985] .v-icon { margin: 0;
+}
+}
+.mq-toast[data-v-ce0e0985] { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; max-width: min(90%, 420px); padding: 8px 16px; border-radius: var(--mq-radius-control); font-size: 14px; line-height: 1.4; text-align: center; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); border: 1px solid var(--mq-border); box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+}
+.mq-toast.is-success[data-v-ce0e0985] { color: rgb(var(--mq-ink)); border-color: rgba(var(--mq-ink), .35);
+}
+.mq-toast.is-error[data-v-ce0e0985] { color: rgb(var(--v-theme-error)); border-color: rgba(var(--v-theme-error), .35);
+}
+.mq-summary[data-v-ce0e0985] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+}
+.mq-summary > div[data-v-ce0e0985] { min-width: 0; padding-inline: 12px;
+}
+.mq-summary > div + div[data-v-ce0e0985] { border-left: 1px solid var(--mq-border);
+}
+.mq-summary dd[data-v-ce0e0985] { margin: 4px 0 0; overflow-wrap: anywhere;
+}
+.mq-config p[data-v-ce0e0985] { overflow-wrap: anywhere;
+}
+.mq-switches[data-v-ce0e0985] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+}
+.mq-config[data-v-ce0e0985] .v-switch__track.bg-primary { background: rgb(var(--mq-ink)) !important;
+}
+.mq-config[data-v-ce0e0985] .v-switch__thumb.text-primary { color: rgb(var(--mq-ink)) !important;
+}
+.mq-config[data-v-ce0e0985] .v-combobox__selection { max-width: 100%;
+}
+@media (max-width: 959px) {
+.mq-switches[data-v-ce0e0985] { grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+}
+@media (max-width: 599px) {
+.mq-summary[data-v-ce0e0985] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px;
+}
+.mq-summary > div[data-v-ce0e0985]:nth-child(3) { border-left: 0;
+}
+.mq-config .mq-header__actions[data-v-ce0e0985] { justify-content: space-between;
+}
+}
+@media (max-width: 359px) {
+.mq-switches[data-v-ce0e0985] { grid-template-columns: minmax(0, 1fr);
+}
+}

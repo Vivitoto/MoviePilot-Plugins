@@ -1,4 +1,4 @@
-import { a as _export_sfc, b as __mf_2, c as __mf_8, e as errorText, d as __mf_19, f as __mf_16, g as __mf_17, h as __mf_11, i as __mf_12, j as __mf_14, k as __mf_21, l as __mf_13, m as __mf_6, n as __mf_9, o as __mf_10, p as __mf_20, u as unwrapResponse } from './_plugin-vue_export-helper-DknqZlSR.js';
+import { a as _export_sfc, b as __mf_2, c as __mf_8, e as errorText, d as __mf_19, f as __mf_16, g as __mf_17, h as __mf_11, i as __mf_12, j as __mf_14, k as __mf_21, l as __mf_13, m as __mf_6, n as __mf_9, o as __mf_10, p as __mf_20, q as __mf_4, u as unwrapResponse } from './_plugin-vue_export-helper-DiGLDDao.js';
 
 const _hoisted_1 = { class: "mq-root mq-config" };
 const _hoisted_2 = { class: "mq-header" };
@@ -70,6 +70,13 @@ const testing = __mf_2(false);
 const testResult = __mf_2(null);
 const saving = __mf_2(false);
 const notice = __mf_2({ show: false, text: '', color: 'success' });
+let noticeTimer;
+/** 在当前插件页面内弹出保存结果提示，2.4 秒后自动消失。 */
+function showNotice(text, color) {
+  notice.value = { show: true, text, color };
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.value = { ...notice.value, show: false }; }, 2400);
+}
 
 const accountOptions = __mf_8(() =>
   (probe.value.accounts || []).map(account => ({
@@ -167,9 +174,9 @@ async function saveConfig() {
   try {
     await props.api.put(`plugin/${props.pluginId}`, payload);
     emit('saved', payload);
-    notice.value = { show: true, text: '配置已保存', color: 'success' };
+    showNotice('配置已保存', 'success');
   } catch (err) {
-    notice.value = { show: true, text: `保存失败：${errorText(err) || '请求失败'}`, color: 'error' };
+    showNotice(`保存失败：${errorText(err) || '请求失败'}`, 'error');
   } finally {
     saving.value = false;
   }
@@ -192,7 +199,6 @@ return (_ctx, _cache) => {
   const _component_VDivider = __mf_19("VDivider");
   const _component_VSelect = __mf_19("VSelect");
   const _component_VCombobox = __mf_19("VCombobox");
-  const _component_VSnackbar = __mf_19("VSnackbar");
 
   return (__mf_17(), __mf_11("div", _hoisted_1, [
     __mf_12("header", _hoisted_2, [
@@ -203,7 +209,7 @@ return (_ctx, _cache) => {
             size: "24"
           })
         ]),
-        _cache[18] || (_cache[18] = __mf_12("div", null, [
+        _cache[17] || (_cache[17] = __mf_12("div", null, [
           __mf_12("div", { class: "mq-eyebrow" }, "MAGPIE QUOTA"),
           __mf_12("h1", { class: "text-h5" }, "Magpie 额度监控 设置")
         ], -1))
@@ -224,7 +230,7 @@ return (_ctx, _cache) => {
           "prepend-icon": "mdi-gauge",
           onClick: _cache[1] || (_cache[1] = () => emit('switch'))
         }, {
-          default: __mf_21(() => [...(_cache[19] || (_cache[19] = [
+          default: __mf_21(() => [...(_cache[18] || (_cache[18] = [
             __mf_13("查看额度", -1)
           ]))]),
           _: 1
@@ -238,7 +244,7 @@ return (_ctx, _cache) => {
           loading: saving.value,
           onClick: saveConfig
         }, {
-          default: __mf_21(() => [...(_cache[20] || (_cache[20] = [
+          default: __mf_21(() => [...(_cache[19] || (_cache[19] = [
             __mf_13("保存", -1)
           ]))]),
           _: 1
@@ -261,15 +267,15 @@ return (_ctx, _cache) => {
       }, {
         default: __mf_21(() => [
           __mf_12("div", null, [
-            _cache[21] || (_cache[21] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "网关", -1)),
+            _cache[20] || (_cache[20] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "网关", -1)),
             __mf_12("dd", null, __mf_6(config.value.base_url || '未配置'), 1)
           ]),
           __mf_12("div", null, [
-            _cache[22] || (_cache[22] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "阈值", -1)),
+            _cache[21] || (_cache[21] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "阈值", -1)),
             __mf_12("dd", null, "剩余 ≤ " + __mf_6(config.value.threshold) + __mf_6(config.value.threshold_mode === 'percent' ? '%' : '（绝对值）'), 1)
           ]),
           __mf_12("div", null, [
-            _cache[23] || (_cache[23] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "刷新间隔", -1)),
+            _cache[22] || (_cache[22] = __mf_12("dt", { class: "text-caption text-medium-emphasis" }, "刷新间隔", -1)),
             __mf_12("dd", null, __mf_6(Number(config.value.page_refresh_seconds) ? `${config.value.page_refresh_seconds} 秒` : '已关闭自动刷新'), 1)
           ])
         ]),
@@ -283,7 +289,7 @@ return (_ctx, _cache) => {
                 icon: "mdi-lan-connect",
                 size: "20"
               }),
-              _cache[24] || (_cache[24] = __mf_13("网关", -1))
+              _cache[23] || (_cache[23] = __mf_13("网关", -1))
             ]),
             __mf_14(_component_VRow, {
               dense: "",
@@ -340,7 +346,7 @@ return (_ctx, _cache) => {
                       loading: testing.value,
                       onClick: testConnection
                     }, {
-                      default: __mf_21(() => [...(_cache[25] || (_cache[25] = [
+                      default: __mf_21(() => [...(_cache[24] || (_cache[24] = [
                         __mf_13("测试连接", -1)
                       ]))]),
                       _: 1
@@ -375,7 +381,7 @@ return (_ctx, _cache) => {
                 icon: "mdi-filter-outline",
                 size: "20"
               }),
-              _cache[26] || (_cache[26] = __mf_13("监控范围", -1))
+              _cache[25] || (_cache[25] = __mf_13("监控范围", -1))
             ]),
             __mf_14(_component_VRow, {
               dense: "",
@@ -413,7 +419,7 @@ return (_ctx, _cache) => {
                       loading: probing.value,
                       onClick: loadWindows
                     }, {
-                      default: __mf_21(() => [...(_cache[27] || (_cache[27] = [
+                      default: __mf_21(() => [...(_cache[26] || (_cache[26] = [
                         __mf_13("探测账号与窗口", -1)
                       ]))]),
                       _: 1
@@ -476,7 +482,7 @@ return (_ctx, _cache) => {
               ]),
               _: 1
             }),
-            _cache[28] || (_cache[28] = __mf_12("p", { class: "text-caption text-medium-emphasis mt-2" }, "留空时按 Total credits → Extra credits → 首个非辅助窗口自动选择。", -1))
+            _cache[27] || (_cache[27] = __mf_12("p", { class: "text-caption text-medium-emphasis mt-2" }, "留空时按 Total credits → Extra credits → 首个非辅助窗口自动选择。", -1))
           ]),
           __mf_14(_component_VDivider, { class: "my-4" }),
           __mf_12("section", _hoisted_15, [
@@ -485,7 +491,7 @@ return (_ctx, _cache) => {
                 icon: "mdi-bell-outline",
                 size: "20"
               }),
-              _cache[29] || (_cache[29] = __mf_13("阈值与通知", -1))
+              _cache[28] || (_cache[28] = __mf_13("阈值与通知", -1))
             ]),
             __mf_14(_component_VRow, { dense: "" }, {
               default: __mf_21(() => [
@@ -587,7 +593,7 @@ return (_ctx, _cache) => {
                 icon: "mdi-clock-outline",
                 size: "20"
               }),
-              _cache[30] || (_cache[30] = __mf_13("运行", -1))
+              _cache[29] || (_cache[29] = __mf_13("运行", -1))
             ]),
             __mf_14(_component_VRow, {
               dense: "",
@@ -632,7 +638,7 @@ return (_ctx, _cache) => {
                   cols: "12",
                   md: "4"
                 }, {
-                  default: __mf_21(() => [...(_cache[31] || (_cache[31] = [
+                  default: __mf_21(() => [...(_cache[30] || (_cache[30] = [
                     __mf_12("p", { class: "text-caption text-medium-emphasis" }, "巡检按 cron 执行；详情页刷新间隔设为 0 时关闭自动刷新。", -1)
                   ]))]),
                   _: 1
@@ -644,26 +650,21 @@ return (_ctx, _cache) => {
         ]),
         _: 1
       }),
-      _cache[32] || (_cache[32] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "测试与探测使用当前表单里的网关地址和密钥，不会改动已保存配置。", -1))
+      _cache[31] || (_cache[31] = __mf_12("p", { class: "text-caption text-medium-emphasis" }, "测试与探测使用当前表单里的网关地址和密钥，不会改动已保存配置。", -1))
     ]),
-    __mf_14(_component_VSnackbar, {
-      modelValue: notice.value.show,
-      "onUpdate:modelValue": _cache[17] || (_cache[17] = $event => ((notice.value.show) = $event)),
-      timeout: 2400,
-      color: notice.value.color,
-      location: "bottom",
-      variant: "tonal"
-    }, {
-      default: __mf_21(() => [
-        __mf_13(__mf_6(notice.value.text), 1)
-      ]),
-      _: 1
-    }, 8, ["modelValue", "color"])
+    (notice.value.show)
+      ? (__mf_17(), __mf_11("div", {
+          key: 0,
+          class: __mf_4(["mq-toast", `is-${notice.value.color}`]),
+          role: "status",
+          "aria-live": "polite"
+        }, __mf_6(notice.value.text), 3))
+      : __mf_10("", true)
   ]))
 }
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-095caf77"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-ce0e0985"]]);
 
 export { Config as default };

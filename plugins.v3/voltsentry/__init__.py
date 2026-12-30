@@ -19,7 +19,7 @@ class VoltSentry(_PluginBase):
     plugin_name = "UPS监控"
     plugin_desc = "监控 NUT UPS 状态与电量，市电中断、低电量时通过 MoviePilot 通知。"
     plugin_icon = "https://raw.githubusercontent.com/Vivitoto/MoviePilot-Plugins/main/icons/voltsentry.png"
-    plugin_version = "1.0.3"
+    plugin_version = "1.0.4"
     plugin_author = "Vivitoto"
     author_url = "https://github.com/Vivitoto"
     plugin_config_prefix = "voltsentry_"

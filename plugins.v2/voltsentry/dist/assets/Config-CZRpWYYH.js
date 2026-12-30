@@ -69,6 +69,13 @@ const probeResult = __mf_2('');
 const testing = __mf_2(false);
 const saving = __mf_2(false);
 const notice = __mf_2({ show: false, text: '', color: 'success' });
+let noticeTimer;
+/** 在当前插件页面内弹出保存结果提示，2.4 秒后自动消失。 */
+function showNotice(text, color) {
+  notice.value = { show: true, text, color };
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.value = { ...notice.value, show: false }; }, 2400);
+}
 const testResult = __mf_2(null);
 const options = __mf_8(() => devices.value.map(device => ({ title: `${device.name} · ${device.description || device.summary?.model || 'UPS'}`, value: device.name })));
 __mf_16(async () => {
@@ -151,9 +158,9 @@ async function save() {
   try {
     await props.api.put(`plugin/${props.pluginId}`, values);
     emit('saved', values);
-    notice.value = { show: true, text: '配置已保存', color: 'success' };
+    showNotice('配置已保存', 'success');
   } catch (err) {
-    notice.value = { show: true, text: `保存失败：${errorText(err) || '请求失败'}`, color: 'error' };
+    showNotice(`保存失败：${errorText(err) || '请求失败'}`, 'error');
   } finally {
     saving.value = false;
   }
@@ -169,7 +176,6 @@ return (_ctx, _cache) => {
   const _component_VCol = __mf_19("VCol");
   const _component_VRow = __mf_19("VRow");
   const _component_VCombobox = __mf_19("VCombobox");
-  const _component_VSnackbar = __mf_19("VSnackbar");
 
   return (__mf_17(), __mf_11("form", {
     class: "vs-config",
@@ -177,7 +183,7 @@ return (_ctx, _cache) => {
   }, [
     __mf_12("div", _hoisted_1, [
       __mf_12("header", _hoisted_2, [
-        _cache[10] || (_cache[10] = __mf_12("div", { class: "vs-head-title" }, [
+        _cache[9] || (_cache[9] = __mf_12("div", { class: "vs-head-title" }, [
           __mf_12("div", { class: "vs-kicker" }, "UPS MONITOR"),
           __mf_12("h1", { class: "text-h5" }, "监控设置")
         ], -1)),
@@ -200,7 +206,7 @@ return (_ctx, _cache) => {
             type: "button",
             onClick: _cache[1] || (_cache[1] = $event => (emit('switch')))
           }, {
-            default: __mf_20(() => [...(_cache[8] || (_cache[8] = [
+            default: __mf_20(() => [...(_cache[7] || (_cache[7] = [
               __mf_13("查看监控", -1)
             ]))]),
             _: 1
@@ -214,7 +220,7 @@ return (_ctx, _cache) => {
             type: "submit",
             loading: saving.value
           }, {
-            default: __mf_20(() => [...(_cache[9] || (_cache[9] = [
+            default: __mf_20(() => [...(_cache[8] || (_cache[8] = [
               __mf_13("保存", -1)
             ]))]),
             _: 1
@@ -337,7 +343,7 @@ return (_ctx, _cache) => {
                               loading: probing.value,
                               onClick: discover
                             }, {
-                              default: __mf_20(() => [...(_cache[11] || (_cache[11] = [
+                              default: __mf_20(() => [...(_cache[10] || (_cache[10] = [
                                 __mf_13("探测 UPS", -1)
                               ]))]),
                               _: 1
@@ -499,7 +505,7 @@ return (_ctx, _cache) => {
                         loading: testing.value,
                         onClick: testNotify
                       }, {
-                        default: __mf_20(() => [...(_cache[12] || (_cache[12] = [
+                        default: __mf_20(() => [...(_cache[11] || (_cache[11] = [
                           __mf_13("发送测试通知", -1)
                         ]))]),
                         _: 1
@@ -520,25 +526,19 @@ return (_ctx, _cache) => {
         })
       ])
     ]),
-    __mf_14(_component_VSnackbar, {
-      modelValue: notice.value.show,
-      "onUpdate:modelValue": _cache[7] || (_cache[7] = $event => ((notice.value.show) = $event)),
-      timeout: 2400,
-      color: notice.value.color,
-      location: "bottom",
-      variant: "tonal",
-      class: "vs-snackbar"
-    }, {
-      default: __mf_20(() => [
-        __mf_13(__mf_6(notice.value.text), 1)
-      ]),
-      _: 1
-    }, 8, ["modelValue", "color"])
+    (notice.value.show)
+      ? (__mf_17(), __mf_11("div", {
+          key: 0,
+          class: __mf_4(["vs-toast", `is-${notice.value.color}`]),
+          role: "status",
+          "aria-live": "polite"
+        }, __mf_6(notice.value.text), 3))
+      : __mf_10("", true)
   ], 32))
 }
 }
 
 };
-const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-de9f6fdb"]]);
+const Config = /*#__PURE__*/_export_sfc(_sfc_main, [['__scopeId',"data-v-fc0b1eee"]]);
 
 export { Config as default };

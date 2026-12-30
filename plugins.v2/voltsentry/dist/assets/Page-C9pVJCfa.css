@@ -1,4 +1,5 @@
 .vs-page[data-v-f2babcd9], .vs-config[data-v-f2babcd9] {
+  position: relative;
   --vs-primary: 21, 128, 61;
   --vs-grad: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
   --vs-grad-soft: linear-gradient(135deg, rgba(21, 128, 61, .18) 0%, rgba(34, 197, 94, .05) 100%);
@@ -75,11 +76,11 @@ html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.vs-btn-grad .v-btn__underlay
 html[data-theme] .vs-page[data-v-f2babcd9] .v-btn.v-btn--variant-tonal .v-btn__underlay,
 html[data-theme] .vs-config[data-v-f2babcd9] .v-btn.v-btn--variant-tonal .v-btn__underlay { opacity: 0 !important;
 }
-html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-switch__track,
-html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-switch__track { background-color: rgb(var(--vs-primary)) !important; opacity: 1 !important;
+html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-selection-control--dirty .v-switch__track,
+html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-selection-control--dirty .v-switch__track { background-color: rgb(var(--vs-primary)) !important; opacity: 1 !important;
 }
 html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-switch__thumb,
-html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-switch__thumb { color: rgb(var(--vs-primary)) !important;
+html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-switch__thumb { background-color: rgb(var(--v-theme-surface)) !important; color: rgb(var(--vs-primary)) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .28) !important;
 }
 html[data-theme] .vs-config[data-v-f2babcd9] .v-switch .v-label,
 html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-label { color: inherit !important;
@@ -130,6 +131,12 @@ html[data-theme] .vs-page[data-v-f2babcd9] .v-switch .v-label { color: inherit !
 @media (prefers-reduced-motion: reduce) {
 [data-v-f2babcd9],[data-v-f2babcd9] * { transition: none !important; animation: none !important;
 }
+}
+.vs-toast[data-v-f2babcd9] { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; max-width: min(90%, 420px); padding: 8px 16px; border-radius: 10px; font-size: .875rem; line-height: 1.4; text-align: center; background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+}
+.vs-toast.is-success[data-v-f2babcd9] { color: rgb(var(--vs-primary)); border-color: rgba(var(--vs-primary), .35);
+}
+.vs-toast.is-error[data-v-f2babcd9] { color: rgb(var(--v-theme-error)); border-color: rgba(var(--v-theme-error), .35);
 }
 
 .vs-overview[data-v-f2babcd9] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; grid-template-areas: "hero conn" "metrics events"; align-items: stretch;
